@@ -17,9 +17,9 @@ export function createWeather(canvas) {
     canvas.width = w * k; canvas.height = h * k; g.setTransform(k, 0, 0, k, 0, 0);
     pile = new Float32Array(Math.ceil(w / STEP) + 2);
   }
-  const base = { snow: 340, rain: 230, petals: 46, leaves: 30, fireflies: 34, dust: 90 };
+  const base = { snow: 340, rain: 280, petals: 60, leaves: 46, fireflies: 38, dust: 90 };
   // Several kinds together share the sky, so each one thins out a little.
-  function count(kind) { const n = Object.keys(mix).length; return Math.round((base[kind] || 0) * (0.25 + mix[kind] / 66) * Math.min(1, Math.max(0.4, w / 1300)) * thin * (n > 1 ? 1.15 / Math.sqrt(n) : 1)); }
+  function count(kind) { const n = Object.keys(mix).length; return Math.round((base[kind] || 0) * (0.25 + mix[kind] / 66) * Math.min(1, Math.max(0.4, w / 1300)) * (kind === 'leaves' || kind === 'petals' ? 1 : thin) * (n > 1 ? 1.15 / Math.sqrt(n) : 1)); }
   function born(kind, first) {
     const b = { x: rnd(-40, w + 40), y: first ? rnd(-h * 0.1, h) : -20, z: Math.random(), a: rnd(0, 6.28), s: rnd(0.4, 1.4), vx: 0, vy: 0 };
     if (kind === 'fireflies' || kind === 'dust') b.y = rnd(kind === 'dust' ? 0 : h * 0.3, h);
@@ -67,7 +67,7 @@ export function createWeather(canvas) {
         // Drops that would land on the pointer slide off an invisible umbrella.
         if (ptr.on > 0) { const dx = b.x - ptr.x, dy = b.y - (ptr.y - 26); if (Math.abs(dx) < 74 && dy > -34 && dy < 170 && dy > -34 + dx * dx / 130) push = Math.sign(dx || 1) * (76 - Math.abs(dx)) * 0.3; }
         b.x += lean * v + push * dt; b.y += v;
-        g.globalAlpha = 0.1 + b.z * 0.3; g.lineWidth = 0.6 + b.z; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - lean * 1.6 * (6 + b.z * 14), b.y - (6 + b.z * 14)); g.stroke();
+        g.globalAlpha = 0.2 + b.z * 0.42; g.lineWidth = 0.7 + b.z * 1.1; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - lean * 1.6 * (6 + b.z * 14), b.y - (6 + b.z * 14)); g.stroke();
         if (b.y > h - 4 - b.z * 26) { g.globalAlpha = 0.22 * b.z; g.lineWidth = 0.8; g.beginPath(); g.ellipse(b.x, h - 4 - b.z * 26, 3 + b.z * 5, 1.4, 0, 0, 6.283); g.stroke(); Object.assign(b, born('rain')); b.y = rnd(-120, -10); }
       }
       g.globalAlpha = 1;
