@@ -2,10 +2,10 @@
  "about": "What the daily job looks for: in = Wikimedia Commons categories, q = searches. Music comes only from artists listed here by name, picked for calm instrumentals. Add a line for a category here, and the category itself in tools/make-scenes.py, and the next night picks it up.",
  "keepScenes": 90, "keepTracks": 120,
  "commons": [
-  {"cat": "sky", "in": ["Time-lapse videos of clouds", "Time-lapse videos of sunsets", "Time-lapse videos of sunrises", "Videos of sunsets", "Videos of clouds"]},
+  {"cat": "sky", "in": ["Time-lapse videos of clouds", "Time-lapse videos of sky", "Time-lapse videos of sunsets", "Time-lapse videos of sunrises", "Videos of sunsets", "Videos of clouds"]},
   {"cat": "water", "in": ["Videos of rivers", "Videos of waterfalls", "Videos of beaches", "Videos of lakes", "Videos of streams"]},
   {"cat": "forest", "in": ["Videos of forests", "Videos of fog", "Videos of mountains", "Videos of trees", "Time-lapse videos of nature"]},
-  {"cat": "stars", "q": ["aurora borealis timelapse", "milky way timelapse", "northern lights", "night sky stars time-lapse", "Polarlicht"]},
+  {"cat": "stars", "in": ["Videos of polar aurora"]},
   {"cat": "snow", "in": ["Videos of snow"]},
   {"cat": "rain", "in": ["Videos of rain"]},
   {"cat": "city", "in": ["Time-lapse videos of cities"]}
