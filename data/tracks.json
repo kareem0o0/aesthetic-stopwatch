@@ -24,6 +24,24 @@
 "page": "https://archive.org/details/LoyaltyFreakMusicTOCHILLANDSTAYAWAKE20170923132621469"
 },
 {
+"id": "t0cb33fb8",
+"url": "https://archive.org/download/sb_reverie/sb_reverie.mp3",
+"name": "Reverie",
+"by": "Scott Buckley",
+"mood": "ambient",
+"licence": "CC BY 4.0",
+"page": "https://archive.org/details/sb_reverie"
+},
+{
+"id": "tc5afc8d8",
+"url": "https://archive.org/download/leerosevere_musicforpodcasts_6/Lee%20Rosevere%20-%20Music%20For%20Podcasts%206%20-%2001%20Let%20That%20Sink%20In.mp3",
+"name": "Let That Sink In",
+"by": "Lee Rosevere",
+"mood": "ambient",
+"licence": "CC BY 4.0",
+"page": "https://archive.org/details/leerosevere_musicforpodcasts_6"
+},
+{
 "id": "t0d0cee43",
 "url": "https://archive.org/download/LoyaltyFreakMusicTOCHILLANDSTAYAWAKE20170923132621469/Loyalty_Freak_Music_-_02_-_Everyone.mp3",
 "name": "Everyone",
@@ -40,6 +58,60 @@
 "mood": "beats",
 "licence": "CC0",
 "page": "https://archive.org/details/LoyaltyFreakMusicTOCHILLANDSTAYAWAKE20170923132621469"
+},
+{
+"id": "t03e9d6ad",
+"url": "https://archive.org/download/Scott_Buckley-moonlight/Moonlight.mp3",
+"name": "Moonlight",
+"by": "Scott Buckley",
+"mood": "ambient",
+"licence": "CC BY 4.0",
+"page": "https://archive.org/details/Scott_Buckley-moonlight"
+},
+{
+"id": "t5bf16018",
+"url": "https://archive.org/download/leerosevere_musicforpodcasts_6/Lee%20Rosevere%20-%20Music%20For%20Podcasts%206%20-%2002%20Thought%20Bubbles.mp3",
+"name": "Thought Bubbles",
+"by": "Lee Rosevere",
+"mood": "ambient",
+"licence": "CC BY 4.0",
+"page": "https://archive.org/details/leerosevere_musicforpodcasts_6"
+},
+{
+"id": "t1fc7a585",
+"url": "https://archive.org/download/holizna-cc-0-cosmic-waves/HoliznaCC0%20-%20DreamScape.mp3",
+"name": "DreamScape",
+"by": "HoliznaCC0",
+"mood": "ambient",
+"licence": "CC0",
+"page": "https://archive.org/details/holizna-cc-0-cosmic-waves"
+},
+{
+"id": "td9e3426d",
+"url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b7/Gymnopedie_No._1..ogg/Gymnopedie_No._1..ogg.mp3",
+"name": "Gymnopédie No. 1 (Satie)",
+"by": "Teknopazzo",
+"mood": "piano",
+"licence": "CC0",
+"page": "https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg"
+},
+{
+"id": "td44a91c9",
+"url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/bc/Chopin_-_Nocturne_in_E-flat_Op-9_No-2_%28Piano_Performance_by_eld%C3%BCendes%C3%BCarez%29.wav/Chopin_-_Nocturne_in_E-flat_Op-9_No-2_%28Piano_Performance_by_eld%C3%BCendes%C3%BCarez%29.wav.mp3",
+"name": "Nocturne Op. 9 No. 2 (Chopin)",
+"by": "eldüendesüarez",
+"mood": "piano",
+"licence": "CC BY-SA 4.0",
+"page": "https://commons.wikimedia.org/wiki/File:Chopin_-_Nocturne_in_E-flat_Op-9_No-2_%28Piano_Performance_by_eld%C3%BCendes%C3%BCarez%29.wav"
+},
+{
+"id": "t8d675f2e",
+"url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/7e/Kevin_MacLeod_-_Winter_Reflections.ogg/Kevin_MacLeod_-_Winter_Reflections.ogg.mp3",
+"name": "Winter Reflections",
+"by": "Kevin MacLeod",
+"mood": "ambient",
+"licence": "CC BY 3.0",
+"page": "https://commons.wikimedia.org/wiki/File:Kevin_MacLeod_-_Winter_Reflections.ogg"
 },
 {
 "id": "tec5c7a10",
@@ -60,6 +132,24 @@
 "page": "https://archive.org/details/LoyaltyFreakMusicTOCHILLANDSTAYAWAKE20170923132621469"
 },
 {
+"id": "t8537f826",
+"url": "https://archive.org/download/sb_insearchofsolitude/sb_insearchofsolitude.mp3",
+"name": "In Search of Solitude",
+"by": "Scott Buckley",
+"mood": "ambient",
+"licence": "CC BY 4.0",
+"page": "https://archive.org/details/sb_insearchofsolitude"
+},
+{
+"id": "t3ca44229",
+"url": "https://archive.org/download/leerosevere_musicforpodcasts_6/Lee%20Rosevere%20-%20Music%20For%20Podcasts%206%20-%2006%20Cloudloop.mp3",
+"name": "Cloudloop",
+"by": "Lee Rosevere",
+"mood": "ambient",
+"licence": "CC BY 4.0",
+"page": "https://archive.org/details/leerosevere_musicforpodcasts_6"
+},
+{
 "id": "tdb331c48",
 "url": "https://archive.org/download/LoyaltyFreakMusicTOCHILLANDSTAYAWAKE20170923132621469/Loyalty_Freak_Music_-_06_-_People_are_spinning.mp3",
 "name": "People are spinning",
@@ -78,60 +168,6 @@
 "page": "https://archive.org/details/LoyaltyFreakMusicTOCHILLANDSTAYAWAKE20170923132621469"
 },
 {
-"id": "t34ec8194",
-"url": "https://archive.org/download/loyalty-freak-music-lofi-ambient-songs/Loyalty%20Freak%20Music%20-%20LOFI%20AMBIENT%20SONGS%20%21%20-%2001%20Lack%20of%20Color%20-%20Drowning%20in%20your%20smile.mp3",
-"name": "Drowning in your smile",
-"by": "Loyalty Freak Music",
-"mood": "beats",
-"licence": "CC0",
-"page": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs"
-},
-{
-"id": "t2c2ba32d",
-"url": "https://archive.org/download/loyalty-freak-music-lofi-ambient-songs/Loyalty%20Freak%20Music%20-%20LOFI%20AMBIENT%20SONGS%20%21%20-%2003%20Lack%20of%20Color%20-%20Aeroplane.mp3",
-"name": "Aeroplane",
-"by": "Loyalty Freak Music",
-"mood": "beats",
-"licence": "CC0",
-"page": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs"
-},
-{
-"id": "tdd4da24c",
-"url": "https://archive.org/download/loyalty-freak-music-lofi-ambient-songs/Loyalty%20Freak%20Music%20-%20LOFI%20AMBIENT%20SONGS%20%21%20-%2004%20Lack%20of%20Color%20-%20I%27m%20glad%20you%20are%20here%20with%20me.mp3",
-"name": "I'm glad you are here",
-"by": "Loyalty Freak Music",
-"mood": "beats",
-"licence": "CC0",
-"page": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs"
-},
-{
-"id": "t7e769a0e",
-"url": "https://archive.org/download/loyalty-freak-music-lofi-ambient-songs/Loyalty%20Freak%20Music%20-%20LOFI%20AMBIENT%20SONGS%20%21%20-%2007%20I%20hope%20you%27re%20happy.mp3",
-"name": "I hope you're happy",
-"by": "Loyalty Freak Music",
-"mood": "beats",
-"licence": "CC0",
-"page": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs"
-},
-{
-"id": "t0c202a32",
-"url": "https://archive.org/download/loyalty-freak-music-lofi-ambient-songs/Loyalty%20Freak%20Music%20-%20LOFI%20AMBIENT%20SONGS%20%21%20-%2008%20Lack%20of%20Color%20-%20Sugar%20and%20coffee.mp3",
-"name": "Sugar and coffee",
-"by": "Loyalty Freak Music",
-"mood": "beats",
-"licence": "CC0",
-"page": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs"
-},
-{
-"id": "tc173e48c",
-"url": "https://archive.org/download/loyalty-freak-music-chill-for-real/Loyalty%20Freak%20Music%20-%20CHILL%20FOR%20REAL%20%21%20-%2005%20Soft%20as%20a%20dry%20pillow.mp3",
-"name": "Soft as a dry pillow",
-"by": "Loyalty Freak Music",
-"mood": "beats",
-"licence": "CC0",
-"page": "https://archive.org/details/loyalty-freak-music-chill-for-real"
-},
-{
 "id": "tc6dd798e",
 "url": "https://archive.org/download/komiku-cliff-road-chill/Komiku%20-%20Cliff%20Road%20Chill.mp3",
 "name": "Cliff Road Chill",
@@ -141,150 +177,6 @@
 "page": "https://archive.org/details/komiku-cliff-road-chill"
 },
 {
-"id": "t0cb33fb8",
-"url": "https://archive.org/download/sb_reverie/sb_reverie.mp3",
-"name": "Reverie",
-"by": "Scott Buckley",
-"mood": "ambient",
-"licence": "CC BY 4.0",
-"page": "https://archive.org/details/sb_reverie"
-},
-{
-"id": "t03e9d6ad",
-"url": "https://archive.org/download/Scott_Buckley-moonlight/Moonlight.mp3",
-"name": "Moonlight",
-"by": "Scott Buckley",
-"mood": "ambient",
-"licence": "CC BY 4.0",
-"page": "https://archive.org/details/Scott_Buckley-moonlight"
-},
-{
-"id": "t8537f826",
-"url": "https://archive.org/download/sb_insearchofsolitude/sb_insearchofsolitude.mp3",
-"name": "In Search of Solitude",
-"by": "Scott Buckley",
-"mood": "ambient",
-"licence": "CC BY 4.0",
-"page": "https://archive.org/details/sb_insearchofsolitude"
-},
-{
-"id": "t009c32cc",
-"url": "https://archive.org/download/passage-of-time/PassageOfTime.mp3",
-"name": "Passage of Time",
-"by": "Scott Buckley",
-"mood": "ambient",
-"licence": "CC BY 4.0",
-"page": "https://archive.org/details/passage-of-time"
-},
-{
-"id": "tf4116e15",
-"url": "https://archive.org/download/adrift-among-infinite-stars/AdriftAmongInfiniteStars.mp3",
-"name": "Adrift Among Infinite Stars",
-"by": "Scott Buckley",
-"mood": "ambient",
-"licence": "CC BY 4.0",
-"page": "https://archive.org/details/adrift-among-infinite-stars"
-},
-{
-"id": "ta9dd227c",
-"url": "https://archive.org/download/last-and-first-light/LastAndFirstLight.mp3",
-"name": "Last and First Light",
-"by": "Scott Buckley",
-"mood": "ambient",
-"licence": "CC BY 4.0",
-"page": "https://archive.org/details/last-and-first-light"
-},
-{
-"id": "tc5afc8d8",
-"url": "https://archive.org/download/leerosevere_musicforpodcasts_6/Lee%20Rosevere%20-%20Music%20For%20Podcasts%206%20-%2001%20Let%20That%20Sink%20In.mp3",
-"name": "Let That Sink In",
-"by": "Lee Rosevere",
-"mood": "ambient",
-"licence": "CC BY 4.0",
-"page": "https://archive.org/details/leerosevere_musicforpodcasts_6"
-},
-{
-"id": "t5bf16018",
-"url": "https://archive.org/download/leerosevere_musicforpodcasts_6/Lee%20Rosevere%20-%20Music%20For%20Podcasts%206%20-%2002%20Thought%20Bubbles.mp3",
-"name": "Thought Bubbles",
-"by": "Lee Rosevere",
-"mood": "ambient",
-"licence": "CC BY 4.0",
-"page": "https://archive.org/details/leerosevere_musicforpodcasts_6"
-},
-{
-"id": "t3ca44229",
-"url": "https://archive.org/download/leerosevere_musicforpodcasts_6/Lee%20Rosevere%20-%20Music%20For%20Podcasts%206%20-%2006%20Cloudloop.mp3",
-"name": "Cloudloop",
-"by": "Lee Rosevere",
-"mood": "ambient",
-"licence": "CC BY 4.0",
-"page": "https://archive.org/details/leerosevere_musicforpodcasts_6"
-},
-{
-"id": "t38773e5e",
-"url": "https://archive.org/download/leerosevere_musicforpodcasts_6/Lee%20Rosevere%20-%20Music%20For%20Podcasts%206%20-%2008%20HEAVN.mp3",
-"name": "HEAVN",
-"by": "Lee Rosevere",
-"mood": "ambient",
-"licence": "CC BY 4.0",
-"page": "https://archive.org/details/leerosevere_musicforpodcasts_6"
-},
-{
-"id": "t78194b3b",
-"url": "https://archive.org/download/leerosevere_musicforpodcasts_6/Lee%20Rosevere%20-%20Music%20For%20Podcasts%206%20-%2013%20All%20I%20Have%20Left%20Are%20These%20Photographs.mp3",
-"name": "These Photographs",
-"by": "Lee Rosevere",
-"mood": "ambient",
-"licence": "CC BY 4.0",
-"page": "https://archive.org/details/leerosevere_musicforpodcasts_6"
-},
-{
-"id": "tb77b0b52",
-"url": "https://archive.org/download/leerosevere_musicforpodcasts_6/Lee%20Rosevere%20-%20Music%20For%20Podcasts%206%20-%2016%20The%20Little%20Painter%20Man.mp3",
-"name": "The Little Painter Man",
-"by": "Lee Rosevere",
-"mood": "ambient",
-"licence": "CC BY 4.0",
-"page": "https://archive.org/details/leerosevere_musicforpodcasts_6"
-},
-{
-"id": "t1fc7a585",
-"url": "https://archive.org/download/holizna-cc-0-cosmic-waves/HoliznaCC0%20-%20DreamScape.mp3",
-"name": "DreamScape",
-"by": "HoliznaCC0",
-"mood": "ambient",
-"licence": "CC0",
-"page": "https://archive.org/details/holizna-cc-0-cosmic-waves"
-},
-{
-"id": "tf5ec4d7a",
-"url": "https://archive.org/download/holizna-cc-0-cosmic-waves/HoliznaCC0%20-%20Cosmic%20Waves.mp3",
-"name": "Cosmic Waves",
-"by": "HoliznaCC0",
-"mood": "ambient",
-"licence": "CC0",
-"page": "https://archive.org/details/holizna-cc-0-cosmic-waves"
-},
-{
-"id": "td9e3426d",
-"url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b7/Gymnopedie_No._1..ogg/Gymnopedie_No._1..ogg.mp3",
-"name": "Gymnopédie No. 1 (Satie)",
-"by": "Teknopazzo",
-"mood": "piano",
-"licence": "CC0",
-"page": "https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg"
-},
-{
-"id": "tc1ecd88f",
-"url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/ce/Gymnop%C3%A9die_no.3.ogg/Gymnop%C3%A9die_no.3.ogg.mp3",
-"name": "Gymnopédie No. 3 (Satie)",
-"by": "Teknopazzo",
-"mood": "piano",
-"licence": "CC0",
-"page": "https://commons.wikimedia.org/wiki/File:Gymnop%C3%A9die_no.3.ogg"
-},
-{
 "id": "tad036336",
 "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/be/Clair_de_lune_%28Claude_Debussy%29_Suite_bergamasque.ogg/Clair_de_lune_%28Claude_Debussy%29_Suite_bergamasque.ogg.mp3",
 "name": "Clair de lune (Debussy)",
@@ -292,15 +184,6 @@
 "mood": "piano",
 "licence": "Public domain",
 "page": "https://commons.wikimedia.org/wiki/File:Clair_de_lune_%28Claude_Debussy%29_Suite_bergamasque.ogg"
-},
-{
-"id": "ted363882",
-"url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/12/Chopin%2C_Nocturne_in_C-sharp_minor%2C_Op._Posth.ogg/Chopin%2C_Nocturne_in_C-sharp_minor%2C_Op._Posth.ogg.mp3",
-"name": "Nocturne in C-sharp minor (Chopin)",
-"by": "See the file page",
-"mood": "piano",
-"licence": "CC BY 3.0",
-"page": "https://commons.wikimedia.org/wiki/File:Chopin%2C_Nocturne_in_C-sharp_minor%2C_Op._Posth.ogg"
 },
 {
 "id": "t124162fc",
@@ -330,13 +213,85 @@
 "page": "https://commons.wikimedia.org/wiki/File:Chopin_-_Nocturne_No._11_in_G_minor%2C_Op._37_No._1_%28Luis_Sarro%29.flac"
 },
 {
-"id": "td44a91c9",
-"url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/bc/Chopin_-_Nocturne_in_E-flat_Op-9_No-2_%28Piano_Performance_by_eld%C3%BCendes%C3%BCarez%29.wav/Chopin_-_Nocturne_in_E-flat_Op-9_No-2_%28Piano_Performance_by_eld%C3%BCendes%C3%BCarez%29.wav.mp3",
-"name": "Nocturne Op. 9 No. 2 (Chopin)",
-"by": "eldüendesüarez",
+"id": "t34ec8194",
+"url": "https://archive.org/download/loyalty-freak-music-lofi-ambient-songs/Loyalty%20Freak%20Music%20-%20LOFI%20AMBIENT%20SONGS%20%21%20-%2001%20Lack%20of%20Color%20-%20Drowning%20in%20your%20smile.mp3",
+"name": "Drowning in your smile",
+"by": "Loyalty Freak Music",
+"mood": "beats",
+"licence": "CC0",
+"page": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs"
+},
+{
+"id": "t009c32cc",
+"url": "https://archive.org/download/passage-of-time/PassageOfTime.mp3",
+"name": "Passage of Time",
+"by": "Scott Buckley",
+"mood": "ambient",
+"licence": "CC BY 4.0",
+"page": "https://archive.org/details/passage-of-time"
+},
+{
+"id": "t38773e5e",
+"url": "https://archive.org/download/leerosevere_musicforpodcasts_6/Lee%20Rosevere%20-%20Music%20For%20Podcasts%206%20-%2008%20HEAVN.mp3",
+"name": "HEAVN",
+"by": "Lee Rosevere",
+"mood": "ambient",
+"licence": "CC BY 4.0",
+"page": "https://archive.org/details/leerosevere_musicforpodcasts_6"
+},
+{
+"id": "t2c2ba32d",
+"url": "https://archive.org/download/loyalty-freak-music-lofi-ambient-songs/Loyalty%20Freak%20Music%20-%20LOFI%20AMBIENT%20SONGS%20%21%20-%2003%20Lack%20of%20Color%20-%20Aeroplane.mp3",
+"name": "Aeroplane",
+"by": "Loyalty Freak Music",
+"mood": "beats",
+"licence": "CC0",
+"page": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs"
+},
+{
+"id": "tdd4da24c",
+"url": "https://archive.org/download/loyalty-freak-music-lofi-ambient-songs/Loyalty%20Freak%20Music%20-%20LOFI%20AMBIENT%20SONGS%20%21%20-%2004%20Lack%20of%20Color%20-%20I%27m%20glad%20you%20are%20here%20with%20me.mp3",
+"name": "I'm glad you are here",
+"by": "Loyalty Freak Music",
+"mood": "beats",
+"licence": "CC0",
+"page": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs"
+},
+{
+"id": "tf4116e15",
+"url": "https://archive.org/download/adrift-among-infinite-stars/AdriftAmongInfiniteStars.mp3",
+"name": "Adrift Among Infinite Stars",
+"by": "Scott Buckley",
+"mood": "ambient",
+"licence": "CC BY 4.0",
+"page": "https://archive.org/details/adrift-among-infinite-stars"
+},
+{
+"id": "t78194b3b",
+"url": "https://archive.org/download/leerosevere_musicforpodcasts_6/Lee%20Rosevere%20-%20Music%20For%20Podcasts%206%20-%2013%20All%20I%20Have%20Left%20Are%20These%20Photographs.mp3",
+"name": "These Photographs",
+"by": "Lee Rosevere",
+"mood": "ambient",
+"licence": "CC BY 4.0",
+"page": "https://archive.org/details/leerosevere_musicforpodcasts_6"
+},
+{
+"id": "tf5ec4d7a",
+"url": "https://archive.org/download/holizna-cc-0-cosmic-waves/HoliznaCC0%20-%20Cosmic%20Waves.mp3",
+"name": "Cosmic Waves",
+"by": "HoliznaCC0",
+"mood": "ambient",
+"licence": "CC0",
+"page": "https://archive.org/details/holizna-cc-0-cosmic-waves"
+},
+{
+"id": "tc1ecd88f",
+"url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/ce/Gymnop%C3%A9die_no.3.ogg/Gymnop%C3%A9die_no.3.ogg.mp3",
+"name": "Gymnopédie No. 3 (Satie)",
+"by": "Teknopazzo",
 "mood": "piano",
-"licence": "CC BY-SA 4.0",
-"page": "https://commons.wikimedia.org/wiki/File:Chopin_-_Nocturne_in_E-flat_Op-9_No-2_%28Piano_Performance_by_eld%C3%BCendes%C3%BCarez%29.wav"
+"licence": "CC0",
+"page": "https://commons.wikimedia.org/wiki/File:Gymnop%C3%A9die_no.3.ogg"
 },
 {
 "id": "t4f01e7db",
@@ -348,15 +303,6 @@
 "page": "https://commons.wikimedia.org/wiki/File:Chopin_-_Nocturne_in_D-flat_Op-27_No-2_%28Piano_Performance_by_eld%C3%BCendes%C3%BCarez%29.wav"
 },
 {
-"id": "t8d675f2e",
-"url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/7e/Kevin_MacLeod_-_Winter_Reflections.ogg/Kevin_MacLeod_-_Winter_Reflections.ogg.mp3",
-"name": "Winter Reflections",
-"by": "Kevin MacLeod",
-"mood": "ambient",
-"licence": "CC BY 3.0",
-"page": "https://commons.wikimedia.org/wiki/File:Kevin_MacLeod_-_Winter_Reflections.ogg"
-},
-{
 "id": "tc57c1ab2",
 "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/59/Kevin_MacLeod_-_Autumn_Day.ogg/Kevin_MacLeod_-_Autumn_Day.ogg.mp3",
 "name": "Autumn Day",
@@ -364,6 +310,51 @@
 "mood": "ambient",
 "licence": "CC BY 3.0",
 "page": "https://commons.wikimedia.org/wiki/File:Kevin_MacLeod_-_Autumn_Day.ogg"
+},
+{
+"id": "t7e769a0e",
+"url": "https://archive.org/download/loyalty-freak-music-lofi-ambient-songs/Loyalty%20Freak%20Music%20-%20LOFI%20AMBIENT%20SONGS%20%21%20-%2007%20I%20hope%20you%27re%20happy.mp3",
+"name": "I hope you're happy",
+"by": "Loyalty Freak Music",
+"mood": "beats",
+"licence": "CC0",
+"page": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs"
+},
+{
+"id": "t0c202a32",
+"url": "https://archive.org/download/loyalty-freak-music-lofi-ambient-songs/Loyalty%20Freak%20Music%20-%20LOFI%20AMBIENT%20SONGS%20%21%20-%2008%20Lack%20of%20Color%20-%20Sugar%20and%20coffee.mp3",
+"name": "Sugar and coffee",
+"by": "Loyalty Freak Music",
+"mood": "beats",
+"licence": "CC0",
+"page": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs"
+},
+{
+"id": "ta9dd227c",
+"url": "https://archive.org/download/last-and-first-light/LastAndFirstLight.mp3",
+"name": "Last and First Light",
+"by": "Scott Buckley",
+"mood": "ambient",
+"licence": "CC BY 4.0",
+"page": "https://archive.org/details/last-and-first-light"
+},
+{
+"id": "tb77b0b52",
+"url": "https://archive.org/download/leerosevere_musicforpodcasts_6/Lee%20Rosevere%20-%20Music%20For%20Podcasts%206%20-%2016%20The%20Little%20Painter%20Man.mp3",
+"name": "The Little Painter Man",
+"by": "Lee Rosevere",
+"mood": "ambient",
+"licence": "CC BY 4.0",
+"page": "https://archive.org/details/leerosevere_musicforpodcasts_6"
+},
+{
+"id": "tc173e48c",
+"url": "https://archive.org/download/loyalty-freak-music-chill-for-real/Loyalty%20Freak%20Music%20-%20CHILL%20FOR%20REAL%20%21%20-%2005%20Soft%20as%20a%20dry%20pillow.mp3",
+"name": "Soft as a dry pillow",
+"by": "Loyalty Freak Music",
+"mood": "beats",
+"licence": "CC0",
+"page": "https://archive.org/details/loyalty-freak-music-chill-for-real"
 }
 ]
 }

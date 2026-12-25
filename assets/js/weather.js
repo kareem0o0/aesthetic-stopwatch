@@ -16,7 +16,7 @@ export function createWeather(canvas) {
     canvas.width = w * k; canvas.height = h * k; g.setTransform(k, 0, 0, k, 0, 0);
     pile = new Float32Array(Math.ceil(w / STEP) + 2);
   }
-  const base = { snow: 260, rain: 230, petals: 46, leaves: 30, fireflies: 34, dust: 90 };
+  const base = { snow: 340, rain: 230, petals: 46, leaves: 30, fireflies: 34, dust: 90 };
   function count() { return Math.round((base[kind] || 0) * (0.25 + amount / 66) * Math.min(1, Math.max(0.4, w / 1300)) * thin); }
   function born(first) {
     const z = Math.random();
@@ -38,18 +38,20 @@ export function createWeather(canvas) {
   // How strongly the pointer pushes something at x, y. 0 when it is far or idle.
   function near(b, r) { const dx = b.x - ptr.x, dy = b.y - ptr.y, d = Math.hypot(dx, dy) || 1; return d < r && ptr.on > 0 ? { f: (1 - d / r) * Math.min(1, ptr.on * 1.5), dx: dx / d, dy: dy / d } : null; }
 
+  // One soft flake, drawn once and stamped: near ones are blurred like they would be in a photo.
+  const flake = document.createElement('canvas'); flake.width = flake.height = 64;
+  { const c = flake.getContext('2d'), r = c.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.75)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); }
   const draw = {
     snow(dt, breeze) {
-      g.fillStyle = '#fff';
       for (const b of bits) {
-        const r = 0.8 + b.z * b.z * 3.6; const p = near(b, 130);
+        const r = 1.6 + b.z ** 3 * 8.5; const p = near(b, 130);
         if (p) { b.vx += (p.dx * 0.7 + ptr.vx * 0.05) * p.f * dt; b.vy += (p.dy * 0.35 + ptr.vy * 0.03) * p.f * dt; }
         b.vx *= 0.96; b.vy *= 0.96; b.a += 0.012 * b.s * dt;
         b.x += (Math.sin(b.a) * 0.35 + breeze * (0.5 + b.z) + b.vx) * dt; b.y += (0.35 + b.z * 1.05 + b.vy) * dt;
         const i = Math.max(0, Math.min(pile.length - 1, Math.round(b.x / STEP)));
         if (b.y > h - pile[i]) { if (b.z > 0.35 && pile[i] < 46) { pile[i] += 0.5 * b.z; if (i) pile[i - 1] += 0.25 * b.z; if (i < pile.length - 1) pile[i + 1] += 0.25 * b.z; } Object.assign(b, born(false)); }
         if (b.x < -50) b.x = w + 40; if (b.x > w + 50) b.x = -40;
-        g.globalAlpha = 0.28 + b.z * 0.6; g.beginPath(); g.arc(b.x, b.y, r, 0, 6.283); g.fill();
+        g.globalAlpha = b.z > 0.9 ? 0.55 : 0.45 + b.z * 0.5; g.drawImage(flake, b.x - r, b.y - r, r * 2, r * 2);
       }
       // The snow that has settled, slowly evening out. Sweep it with the pointer.
       if (ptr.on > 0.2 && ptr.y > h - 90) for (let i = 0; i < pile.length; i++) { const d = Math.abs(i * STEP - ptr.x); if (d < 46 && h - pile[i] < ptr.y + 26) { const take = pile[i] * 0.22 * dt; pile[i] -= take; const j = i + (ptr.vx >= 0 ? 7 : -7); if (pile[j] !== undefined && pile[j] < 60) pile[j] += take * 0.8; } }

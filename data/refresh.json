@@ -1,28 +1,28 @@
 {
-  "about": "What the daily job looks for. Add a line to a category here, and the category itself in tools/make-scenes.py, and the next night picks it up.",
-  "keepScenes": 90, "keepTracks": 120,
-  "commons": [
-    {"cat": "sky", "q": ["time-lapse clouds", "sunset timelapse", "sunrise time-lapse", "cumulus clouds timelapse", "Zeitraffer Wolken"]},
-    {"cat": "water", "q": ["ocean waves", "river flowing", "waterfall", "lake ripples", "sea waves shore", "Wasserfall", "creek water"]},
-    {"cat": "forest", "q": ["fog forest", "mist mountains timelapse", "trees in the wind", "fog timelapse valley", "autumn forest leaves"]},
-    {"cat": "stars", "q": ["aurora borealis timelapse", "milky way timelapse", "northern lights", "night sky stars time-lapse", "Polarlicht"]},
-    {"cat": "snow", "q": ["snowfall", "snow falling trees", "winter forest snow", "Schneefall"]},
-    {"cat": "rain", "q": ["rain window", "raindrops", "rain falling leaves", "rain pond", "Regen Fenster"]},
-    {"cat": "city", "q": ["city night timelapse", "skyline night time-lapse", "city lights evening timelapse"]}
-  ],
-  "archive": [
-    {"mood": "ambient", "q": "creator:(\"Scott Buckley\") AND subject:(ambient OR calm OR peaceful OR neoclassical OR piano)"},
-    {"mood": "beats", "q": "creator:(\"Loyalty Freak Music\") AND NOT title:(halloween OR disco OR robot OR punk)"},
-    {"mood": "ambient", "q": "creator:(\"Lee Rosevere\") AND title:(podcasts OR harmony OR ambient)"},
-    {"mood": "ambient", "q": "creator:(HoliznaCC0)"},
-    {"mood": "piano", "q": "subject:(piano) AND subject:(ambient OR calm OR relaxing) AND collection:(netlabels OR opensource_audio)"},
-    {"mood": "beats", "q": "subject:(lofi OR chillhop) AND subject:(instrumental OR beats) AND collection:(netlabels OR opensource_audio)"}
-  ],
-  "pixabay": [
-    {"cat": "lofi", "q": "lofi anime", "type": "animation"},
-    {"cat": "rain", "q": "anime rain window", "type": "animation"},
-    {"cat": "cozy", "q": "cozy fireplace room", "type": "all"},
-    {"cat": "city", "q": "anime city night rain", "type": "animation"},
-    {"cat": "snow", "q": "cozy snow window", "type": "all"}
-  ]
+ "about": "What the daily job looks for: in = Wikimedia Commons categories, q = searches. Add a line for a category here, and the category itself in tools/make-scenes.py, and the next night picks it up.",
+ "keepScenes": 90, "keepTracks": 120,
+ "commons": [
+  {"cat": "sky", "in": ["Time-lapse videos of clouds", "Time-lapse videos of sunsets", "Time-lapse videos of sunrises", "Videos of sunsets", "Videos of clouds"]},
+  {"cat": "water", "in": ["Videos of rivers", "Videos of waterfalls", "Videos of beaches", "Videos of lakes", "Videos of streams"]},
+  {"cat": "forest", "in": ["Videos of forests", "Videos of fog", "Videos of mountains", "Videos of trees", "Time-lapse videos of nature"]},
+  {"cat": "stars", "q": ["aurora borealis timelapse", "milky way timelapse", "northern lights", "night sky stars time-lapse", "Polarlicht"]},
+  {"cat": "snow", "in": ["Videos of snow"]},
+  {"cat": "rain", "in": ["Videos of rain"]},
+  {"cat": "city", "in": ["Time-lapse videos of cities"]}
+ ],
+ "archive": [
+  {"mood": "ambient", "q": "creator:(\"Scott Buckley\") AND subject:(ambient OR calm OR peaceful OR neoclassical OR piano)"},
+  {"mood": "beats", "q": "creator:(\"Loyalty Freak Music\") AND NOT title:(halloween OR disco OR robot OR punk)"},
+  {"mood": "ambient", "q": "creator:(\"Lee Rosevere\") AND title:(podcasts OR harmony OR ambient)"},
+  {"mood": "ambient", "q": "creator:(HoliznaCC0)"},
+  {"mood": "piano", "q": "subject:(piano) AND subject:(ambient OR calm OR relaxing) AND collection:(netlabels OR opensource_audio)"},
+  {"mood": "beats", "q": "subject:(lofi OR chillhop) AND subject:(instrumental OR beats) AND collection:(netlabels OR opensource_audio)"}
+ ],
+ "pixabay": [
+  {"cat": "lofi", "q": "lofi anime", "type": "animation"},
+  {"cat": "rain", "q": "anime rain window", "type": "animation"},
+  {"cat": "cozy", "q": "cozy fireplace room", "type": "all"},
+  {"cat": "city", "q": "anime city night rain", "type": "animation"},
+  {"cat": "snow", "q": "cozy snow window", "type": "all"}
+ ]
 }

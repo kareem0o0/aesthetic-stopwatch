@@ -45,16 +45,21 @@ async function run(env) {
   return note;
 }
 
+const wiki = async q => { const u = new URL('https://commons.wikimedia.org/w/api.php'); for (const [k, v] of Object.entries({ action: 'query', format: 'json', formatversion: 2, ...q })) u.searchParams.set(k, v); const j = await (await get(u)).json(); if (j.error) throw new Error('Commons says ' + j.error.code); return j.query || {}; };
+
+// File names first (from a Commons category, or a search where no category fits), then details for twenty of them.
 async function commons(what, env, seen) {
-  const q = pick(what.q), u = new URL('https://commons.wikimedia.org/w/api.php');
-  for (const [k, v] of Object.entries({ action: 'query', format: 'json', formatversion: 2, generator: 'search', gsrnamespace: 6, gsrlimit: 40, gsroffset: Math.floor(Math.random() * 3) * 40, gsrsearch: 'filetype:video ' + q, prop: 'videoinfo', viprop: 'url|size|mime|extmetadata|derivatives', viurlwidth: 500, viextmetadatafilter: 'LicenseShortName|LicenseUrl|Artist' })) u.searchParams.set(k, v);
-  let had = 0;
-  const answer = async () => { const j = await (await get(u)).json(); if (j.error) throw new Error('Commons says ' + j.error.code); had = j.query?.pages?.length || 0; return j.query?.pages || []; };
-  const ask = async () => mix((await answer()).filter(p => { const v = p.videoinfo?.[0]; return v && !seen.has(p.title) && !NOT_CALM.test(p.title) && FREE.test(v.extmetadata?.LicenseShortName?.value || '') && v.width >= 1280 && v.width > v.height && v.duration >= 8 && v.duration < 900 && (v.derivatives || []).some(d => /webm/.test(d.type) && d.height >= 720 && d.height <= 1080); }));
-  let list = await ask();
-  if (!list.length) { u.searchParams.set('gsroffset', 0); list = await ask(); }
+  const q = pick([...(what.in || []), ...(what.q || [])]), shelf = (what.in || []).includes(q);
+  let names = [];
+  for (let i = 0; i < 4 && !names.length; i++) try {
+    names = shelf ? (await wiki({ list: 'categorymembers', cmtitle: 'Category:' + q, cmtype: 'file', cmlimit: 500 })).categorymembers : (await wiki({ list: 'search', srnamespace: 6, srlimit: 100, srsearch: 'filetype:video ' + q, srprop: '' })).search;
+  } catch (e) { if (i === 3) throw e; await new Promise(r => setTimeout(r, 2500 * (i + 1))); }
+  names = mix((names || []).map(x => x.title).filter(t => /\.(webm|ogv|mpe?g)$/i.test(t) && !seen.has(t) && !NOT_CALM.test(t)));
+  if (!names.length) return { note: `${q}, nothing left there`, items: [] };
+  const pages = (await wiki({ titles: names.slice(0, 20).join('|'), prop: 'videoinfo', viprop: 'url|size|mime|extmetadata|derivatives', viurlwidth: 500, viextmetadatafilter: 'LicenseShortName|LicenseUrl|Artist' })).pages || [];
+  const list = mix(pages.filter(p => { const v = p.videoinfo?.[0], ok = v && FREE.test(v.extmetadata?.LicenseShortName?.value || '') && v.width >= 1280 && v.width > v.height && v.duration >= 8 && v.duration < 900 && (v.derivatives || []).some(d => /webm/.test(d.type) && d.height >= 720 && d.height <= 1080); if (!ok) seen.add(p.title); return ok; }));
   let looked = 0;
-  for (const p of list.slice(0, 4)) {
+  for (const p of list.slice(0, 5)) {
     seen.add(p.title); looked++;
     const v = p.videoinfo[0], d = v.duration, thumb = v.thumburl.split('?')[0];
     const frames = await Promise.all([0.08, 0.5, 0.92].map(f => get(thumb.replace(/\/(\d+px)-/, `/$1-seek%3D${Math.max(1, Math.round(d * f))}-`)).then(r => r.arrayBuffer()).catch(() => null)));
@@ -66,7 +71,7 @@ async function commons(what, env, seen) {
       sources: v.derivatives.filter(x => /webm/.test(x.type) && x.height >= 360 && x.height <= 1080).map(x => ({ url: x.src.split('?')[0], h: x.height, mbps: +((x.bandwidth || 0) / 1e6).toFixed(1) })),
       poster: thumb, by: plain(v.extmetadata?.Artist?.value) || 'Unknown author', licence: v.extmetadata.LicenseShortName.value, licenceUrl: v.extmetadata?.LicenseUrl?.value || '', page: v.descriptionurl }] };
   }
-  return { note: `${q}, looked at ${looked} of ${list.length} from ${had}`, items: [] };
+  return { note: `${q}, looked at ${looked} of ${list.length}, ${names.length} there`, items: [] };
 }
 const label = s => (String(s || '').replace(/[^\p{L}\p{N} ,'-]/gu, '').trim().slice(0, 38) || 'A calm place').replace(/^./, c => c.toUpperCase());
 

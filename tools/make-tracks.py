@@ -19,7 +19,6 @@ A.append(("holizna-cc-0-cosmic-waves","HoliznaCC0 - DreamScape.mp3","DreamScape"
 A.append(("holizna-cc-0-cosmic-waves","HoliznaCC0 - Cosmic Waves.mp3","Cosmic Waves","HoliznaCC0","ambient",CC0))
 W=[("Gymnopedie No. 1..ogg","Gymnopédie No. 1 (Satie)","Teknopazzo",CC0),("Gymnopédie no.3.ogg","Gymnopédie No. 3 (Satie)","Teknopazzo",CC0),
 ("Clair de lune (Claude Debussy) Suite bergamasque.ogg","Clair de lune (Debussy)","Public domain recording","Public domain"),
-("Chopin, Nocturne in C-sharp minor, Op. Posth.ogg","Nocturne in C-sharp minor (Chopin)","See the file page","CC BY 3.0"),
 ("Chopin, Nocturne op 32 no 1.ogg","Nocturne Op. 32 No. 1 (Chopin)","Constantin Stephan","CC BY-SA 4.0"),
 ("Chopin - Nocturne No. 19 in E minor, Op. 72 No. 1 (Luke Faulkner).flac","Nocturne No. 19 (Chopin)","Luke Faulkner","Public domain"),
 ("Chopin - Nocturne No. 11 in G minor, Op. 37 No. 1 (Luis Sarro).flac","Nocturne No. 11 (Chopin)","Luis Sarro","Public domain"),
@@ -34,6 +33,10 @@ for f,t,a,lic in W:
     n=f.replace(" ","_"); h=hashlib.md5(n.encode()).hexdigest(); e=U.quote(n)
     u=f"https://upload.wikimedia.org/wikipedia/commons/transcoded/{h[0]}/{h[:2]}/{e}/{e}.mp3"
     out.append({"id":"t"+hashlib.md5(u.encode()).hexdigest()[:8],"url":u,"name":t,"by":a,"mood":"ambient" if "Kevin" in a else "piano","licence":lic,"page":"https://commons.wikimedia.org/wiki/File:"+e})
+# Mix the artists, so the list does not open with one name thirteen times.
+by={}
+for t in out: by.setdefault(t["by"],[]).append(t)
+out=[x[2] for x in sorted((((k+.5)/len(v)),n,t) for n,v in enumerate(by.values()) for k,t in enumerate(v)) ]
 root=pathlib.Path(__file__).resolve().parent.parent
 (root/"data/tracks.json").write_text(json.dumps({"moods":[["beats","Soft beats"],["piano","Quiet piano"],["ambient","Ambient"]],"tracks":out},ensure_ascii=False,indent=0),encoding="utf-8")
 print(len(out))
