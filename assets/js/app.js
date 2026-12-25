@@ -1,11 +1,11 @@
-import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=911638ad';
-import { pick } from './pick.js?v=911638ad';
-import { createTimer, format } from './timer.js?v=911638ad';
-import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=911638ad';
-import { createStage } from './stage.js?v=911638ad';
-import { createWeather, WEATHER } from './weather.js?v=911638ad';
-import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=911638ad';
-import { createSpotify, createEmbed, embedUrl, redirectUri } from './spotify.js?v=911638ad';
+import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=9141eb4e';
+import { pick } from './pick.js?v=9141eb4e';
+import { createTimer, format } from './timer.js?v=9141eb4e';
+import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=9141eb4e';
+import { createStage } from './stage.js?v=9141eb4e';
+import { createWeather, WEATHER } from './weather.js?v=9141eb4e';
+import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=9141eb4e';
+import { createSpotify, createEmbed, embedUrl, redirectUri } from './spotify.js?v=9141eb4e';
 
 const $ = id => document.getElementById(id), body = document.body;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -67,7 +67,7 @@ function drawTimer() {
 function frame() { drawClock(); if (settings.decimals && timer.state.running && timer.state.mode === 'stopwatch' && !document.hidden) requestAnimationFrame(frame); }
 function beat() { timer.tick(); if (timer.state.running) { drawClock(); if (Date.now() - lastSave > 20000) { lastSave = Date.now(); timer.credit(); save('timer', timer.state); } } dayCheck(); }
 let lastSave = Date.now();
-try { new Worker('assets/js/tick.js?v=911638ad').onmessage = beat; } catch { setInterval(beat, 500); }
+try { new Worker('assets/js/tick.js?v=9141eb4e').onmessage = beat; } catch { setInterval(beat, 500); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { beat(); drawClock(); requestAnimationFrame(frame); awake(); } });
 addEventListener('pagehide', () => { if (timer.state.running) timer.credit(); save('timer', timer.state); });
 
@@ -381,10 +381,10 @@ function drawSpotNow() {
 async function drawSpotify(page) {
   const link = load('spotify-link', ''), quiet = '<p class="fine">Spotify’s rules do not let its music mix with other sound, so the site’s own music and rain go quiet while it plays.</p>';
   if (!spotify.connected) {
-    const last = '<div id="spotNow"></div>', done = x => { page(last + x); drawSpotNow(); };
-    const paste = box('Or play one link without connecting', `<p>Paste a playlist or album link. You hear full songs if this browser is signed in to Spotify. It keeps playing when you close this panel.</p><form id="embedForm" class="ask"><input class="field" id="embedIn" placeholder="https://open.spotify.com/playlist/..." aria-label="Spotify link" value="${esc(link)}"><button class="btn plain">Load</button></form>`);
-    if (spotify.hasApp) { done(box('Your own Spotify', `<p>Sign in on Spotify’s own page and your playlists appear here. Needs Spotify Premium.</p><button class="btn spotbtn" id="spotGo">${icon('spot')}Connect Spotify</button>${quiet}`) + paste); return; }
-    done(box('Your own Spotify', `<p>Your playlists appear here and play from this page. It needs Spotify Premium and a two-minute setup, once.</p><ol class="steps"><li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify’s developer dashboard</a>, sign in and press <b>Create app</b>. Any name will do.</li><li>As the Redirect URI, paste <code>${esc(redirectUri())}</code></li><li>Tick <b>Web API</b> and <b>Web Playback SDK</b>, then save.</li><li>Copy the <b>Client ID</b> and paste it here. Leave the Client secret alone, it is not needed.</li></ol><form id="spotForm" class="ask"><input class="field" id="spotIn" placeholder="Client ID" aria-label="Spotify Client ID" autocomplete="off" spellcheck="false"><button class="btn spotbtn">${icon('spot')}Connect Spotify</button></form>${quiet}`) + paste);
+    const last = '<div id="spotNow"></div>', done = own => { page(last + (embed.list ? paste + own : own + paste)); drawSpotNow(); };
+    const paste = box(embed.list ? 'Playing from a link' : 'Or play one link without connecting', `<p>Paste a playlist or album link. You hear full songs if this browser is signed in to Spotify. It keeps playing when you close this panel.</p><form id="embedForm" class="ask"><input class="field" id="embedIn" placeholder="https://open.spotify.com/playlist/..." aria-label="Spotify link" value="${esc(link)}"><button class="btn plain">Load</button></form>`);
+    if (spotify.hasApp) { done(box('Your own Spotify', `<p>Sign in on Spotify’s own page and your playlists appear here. Needs Spotify Premium.</p><button class="btn spotbtn" id="spotGo">${icon('spot')}Connect Spotify</button>${quiet}`)); return; }
+    done(box('Your own Spotify', `<p>Your playlists appear here and play from this page. It needs Spotify Premium and a two-minute setup, once.</p><ol class="steps"><li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify’s developer dashboard</a>, sign in and press <b>Create app</b>. Any name will do.</li><li>As the Redirect URI, paste <code>${esc(redirectUri())}</code></li><li>Tick <b>Web API</b> and <b>Web Playback SDK</b>, then save.</li><li>Copy the <b>Client ID</b> and paste it here. Leave the Client secret alone, it is not needed.</li></ol><form id="spotForm" class="ask"><input class="field" id="spotIn" placeholder="Client ID" aria-label="Spotify Client ID" autocomplete="off" spellcheck="false"><button class="btn spotbtn">${icon('spot')}Connect Spotify</button></form>${quiet}`));
     return;
   }
   page('<div id="spotNow"></div>' + box('Your playlists', '<div class="spot" id="spotGrid"><p>Loading…</p></div>') + '<button class="btn plain" id="spotOff">Disconnect Spotify</button>'); drawSpotNow();
@@ -479,7 +479,7 @@ sky(settings.weather);
 // Browsers only allow sound after a touch or a key, so saved rain starts with the first one.
 const saved = load('sounds', {}); if (Object.values(saved).some(Boolean)) addEventListener('pointerdown', () => Object.entries(load('sounds', {})).forEach(([k, v]) => v && setSound(k, v)), { once: true });
 (async () => {
-  try { spotify.use((await (await fetch('data/site.json?v=911638ad')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
+  try { spotify.use((await (await fetch('data/site.json?v=9141eb4e')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
   const back = await spotify.finish(); if (back?.error) toast(back.error); if (back?.ok) { soundTab = 'spotify'; open('sound'); toast('Spotify is connected.'); }
   const last = load('scene', null); if (last?.item && last.day === dayKey() && settings.newScene !== 'favorites' && fits(last.item)) show(last.item);
   await loadLibrary(); if (panel) redraw();
