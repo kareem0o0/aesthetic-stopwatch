@@ -1,7 +1,7 @@
 // The moving background. Two layers take turns, so a loop or a change of scene is a slow
 // cross-fade and never a jump. Videos stop when the page is hidden.
-import { sceneSource, stills } from './library.js?v=b9119457';
-import { createShader } from './shaders.js?v=b9119457';
+import { sceneSource, stills } from './library.js?v=95c1b527';
+import { createShader } from './shaders.js?v=95c1b527';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
