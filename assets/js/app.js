@@ -1,10 +1,10 @@
-import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=87435bbd';
-import { createTimer, format } from './timer.js?v=87435bbd';
-import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=87435bbd';
-import { createStage } from './stage.js?v=87435bbd';
-import { createWeather, WEATHER } from './weather.js?v=87435bbd';
-import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=87435bbd';
-import { createSpotify, embedUrl, redirectUri } from './spotify.js?v=87435bbd';
+import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=4abf7366';
+import { createTimer, format } from './timer.js?v=4abf7366';
+import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=4abf7366';
+import { createStage } from './stage.js?v=4abf7366';
+import { createWeather, WEATHER } from './weather.js?v=4abf7366';
+import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=4abf7366';
+import { createSpotify, embedUrl, redirectUri } from './spotify.js?v=4abf7366';
 
 const $ = id => document.getElementById(id), body = document.body;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -66,7 +66,7 @@ function drawTimer() {
 function frame() { drawClock(); if (settings.decimals && timer.state.running && timer.state.mode === 'stopwatch' && !document.hidden) requestAnimationFrame(frame); }
 function beat() { timer.tick(); if (timer.state.running) { drawClock(); if (Date.now() - lastSave > 20000) { lastSave = Date.now(); timer.credit(); save('timer', timer.state); } } dayCheck(); }
 let lastSave = Date.now();
-try { new Worker('assets/js/tick.js?v=87435bbd').onmessage = beat; } catch { setInterval(beat, 500); }
+try { new Worker('assets/js/tick.js?v=4abf7366').onmessage = beat; } catch { setInterval(beat, 500); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { beat(); drawClock(); requestAnimationFrame(frame); awake(); } });
 addEventListener('pagehide', () => { if (timer.state.running) timer.credit(); save('timer', timer.state); });
 
@@ -130,7 +130,10 @@ function nextScene() {
 function firstScene() {
   const last = load('scene', null), favs = favScenes.all().filter(fits);
   if (settings.newScene === 'favorites' && favs.length) return pickFrom(favs);
-  if (last?.item && fits(last.item) && (last.day === dayKey() || settings.newScene === 'never')) return library.scenes.find(s => s.id === last.item.id) || last.item;
+  if (last?.item && fits(last.item) && (last.day === dayKey() || settings.newScene === 'never')) {
+    const now = library.scenes.find(s => s.id === last.item.id); if (now) return now;
+    if (library.scenes.length < 9 || favScenes.has(last.item.id)) return last.item; // offline, or theirs to keep
+  }
   const fresh = usable().filter(s => library.fresh.has(s.id)), lofi = usable().filter(s => ['lofi', 'rain', 'pets'].includes(s.cat) && s.src === 'pixabay');
   if (!last) return lofi.find(s => s.id === (portrait() ? 'p363704' : 'p297863')) || lofi[0] || usable()[0];
   return fresh.length ? pickFrom(fresh) : pickFrom(usable().filter(s => s.id !== last.item?.id));
@@ -229,7 +232,7 @@ const draw = {
     el.querySelectorAll('[data-pic]').forEach(p => eyes.observe(p));
   },
   sound(el) {
-const TABS = [['music', 'Music', 'note'], ['nature', 'Rain and nature', 'drop'], ['spotify', 'Spotify', 'spot']], page = x => { el.innerHTML = tabset('stab', TABS, soundTab, x); };
+const TABS = [['music', 'Music', 'note'], ['nature', 'Nature sounds', 'drop'], ['spotify', 'Spotify', 'spot']], page = x => { el.innerHTML = tabset('stab', TABS, soundTab, x); };
     if (soundTab === 'nature') {
       const lv = load('sounds', {});
       page(box('Mix your own', `<p>They play along with the music, or alone.</p>${SOUNDS.map(([id, n]) => `<div class="row"><span class="lab">${n}</span><input type="range" data-sound="${id}" min="0" max="100" value="${lv[id] || 0}" style="--v:${lv[id] || 0}%" aria-label="${n}"></div>`).join('')}<p style="margin-top:14px"><button class="btn plain" id="quietAll">Turn all off</button></p>`)); return;
@@ -364,11 +367,13 @@ sky(settings.weather);
 // Browsers only allow sound after a touch or a key, so saved rain starts with the first one.
 const saved = load('sounds', {}); if (Object.values(saved).some(Boolean)) addEventListener('pointerdown', () => Object.entries(load('sounds', {})).forEach(([k, v]) => v && setSound(k, v)), { once: true });
 (async () => {
-  try { spotify.use((await (await fetch('data/site.json?v=87435bbd')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
+  try { spotify.use((await (await fetch('data/site.json?v=4abf7366')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
   const back = await spotify.finish(); if (back?.error) toast(back.error); if (back?.ok) { soundTab = 'spotify'; open('sound'); toast('Spotify is connected.'); }
   const last = load('scene', null); if (last?.item && last.day === dayKey() && settings.newScene !== 'favorites' && fits(last.item)) show(last.item);
   await loadLibrary(); if (panel) redraw();
-  if (!scene) show(firstScene());
+  // A scene taken off the list since (too soft for a big screen, or gone from its source) isn't kept.
+  const listed = library.scenes.some(s => s.id === scene?.id) || favScenes.has(scene?.id) || library.scenes.length < 9;
+  if (!scene || !listed) show(firstScene());
   await resolveCommons(library.scenes); if (panel === 'scenes') redraw();
 })();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
