@@ -103,7 +103,7 @@ async function archive(what, env, seen) {
   if (!docs.length) docs = (await (await get(url(1))).json()).response?.docs || [];
   const items = []; let looked = 0;
   // The same song often sits in several albums: skip the ones the site already plays.
-  const bare = t => String(t).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const bare = t => String(t).replace(/\(.*?\)/g, '').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '');
   const kept = (await env.KV.get('catalog', 'json'))?.tracks || [], own = (await (await get(SITE + 'data/tracks.json')).json()).tracks;
   const have = [...own, ...kept].map(t => bare(t.name)).filter(t => t.length > 5);
   for (const d of mix(docs)) {
