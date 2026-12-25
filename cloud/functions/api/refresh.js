@@ -6,7 +6,7 @@ const SITE = 'https://kareem0o0.github.io/aesthetic-stopwatch/';
 const UA = { headers: { 'user-agent': `AestheticStopwatch/1.0 (+${SITE})`, accept: 'application/json' } };
 const EYES = '@cf/google/gemma-4-26b-a4b-it';
 const FREE = /^(cc0|cc by(-sa)? \d|public domain|pdm)/i;
-const NOT_CALM = /war|protest|crash|accident|hurricane|tornado|fire ?fight|military|train|car |race|interview|news|lecture|tutorial|animation of|simulation|satellite|microscop|insect|spider|snake|surgery|flood|rocket|launch|epic|battle|horror|halloween|dark|trailer|noise|harsh|metal|punk/i;
+const NOT_CALM = /\b(war|protest|crash|accident|hurricane|tornado|fire ?fight|military|trains?|cars?|race|interview|news|lecture|tutorial|animation of|simulation|satellite|microscop|insect|spider|snake|surgery|flood|rocket|launch|epic|battle|horror|halloween|dark|trailer|noise|harsh|metal|punk)\b/i;
 const get = async (u, o = UA) => { const r = await fetch(u, { ...o, signal: AbortSignal.timeout(25000) }); if (!r.ok) throw new Error(new URL(u).host + ' ' + r.status); return r; };
 const plain = h => (h || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&[a-z#0-9]+;/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -48,21 +48,21 @@ async function run(env) {
 async function commons(what, env, seen) {
   const q = pick(what.q), u = new URL('https://commons.wikimedia.org/w/api.php');
   for (const [k, v] of Object.entries({ action: 'query', format: 'json', formatversion: 2, generator: 'search', gsrnamespace: 6, gsrlimit: 40, gsroffset: Math.floor(Math.random() * 3) * 40, gsrsearch: 'filetype:video ' + q, prop: 'videoinfo', viprop: 'url|size|mime|extmetadata|derivatives', viurlwidth: 500, viextmetadatafilter: 'LicenseShortName|LicenseUrl|Artist' })) u.searchParams.set(k, v);
-  let j = await (await get(u)).json();
-  if (!j.query) { u.searchParams.set('gsroffset', 0); j = await (await get(u)).json(); }
-  const list = mix((j.query?.pages || []).filter(p => { const v = p.videoinfo?.[0]; return v && !seen.has(p.title) && !NOT_CALM.test(p.title) && FREE.test(v.extmetadata?.LicenseShortName?.value || '') && v.width >= 1280 && v.width > v.height && v.duration >= 8 && v.duration < 900 && (v.derivatives || []).some(d => /webm/.test(d.type) && d.height >= 720 && d.height <= 1080); }));
+  const ask = async () => mix(((await (await get(u)).json()).query?.pages || []).filter(p => { const v = p.videoinfo?.[0]; return v && !seen.has(p.title) && !NOT_CALM.test(p.title) && FREE.test(v.extmetadata?.LicenseShortName?.value || '') && v.width >= 1280 && v.width > v.height && v.duration >= 8 && v.duration < 900 && (v.derivatives || []).some(d => /webm/.test(d.type) && d.height >= 720 && d.height <= 1080); }));
+  let list = await ask();
+  if (!list.length) { u.searchParams.set('gsroffset', 0); list = await ask(); }
   let looked = 0;
   for (const p of list.slice(0, 4)) {
     seen.add(p.title); looked++;
-    const v = p.videoinfo[0], d = v.duration;
-    const frames = await Promise.all([0.08, 0.5, 0.92].map(f => get(v.thumburl.replace(/\/(\d+px)-/, `/$1-seek%3D${Math.max(1, Math.round(d * f))}-`)).then(r => r.arrayBuffer()).catch(() => null)));
+    const v = p.videoinfo[0], d = v.duration, thumb = v.thumburl.split('?')[0];
+    const frames = await Promise.all([0.08, 0.5, 0.92].map(f => get(thumb.replace(/\/(\d+px)-/, `/$1-seek%3D${Math.max(1, Math.round(d * f))}-`)).then(r => r.arrayBuffer()).catch(() => null)));
     if (frames.some(f => !f)) continue;
     const seenBy = await look(env, frames);
     if (!seenBy || !(seenBy.calm >= 8 && seenBy.beauty >= 7 && seenBy.same_view && !seenBy.people && !seenBy.text)) continue;
     const lapse = /lapse|zeitraffer/i.test(p.title);
     return { note: `${q}, looked at ${looked}`, items: [{ id: 'd' + await tag(p.title), src: 'commons', cat: what.cat, name: label(seenBy.name), start: Math.min(1, d / 10), end: +(d - 0.6).toFixed(1), rate: lapse ? 0.6 : 0.9,
-      sources: v.derivatives.filter(x => /webm/.test(x.type) && x.height >= 360 && x.height <= 1080).map(x => ({ url: x.src, h: x.height, mbps: +((x.bandwidth || 0) / 1e6).toFixed(1) })),
-      poster: v.thumburl, by: plain(v.extmetadata?.Artist?.value) || 'Unknown author', licence: v.extmetadata.LicenseShortName.value, licenceUrl: v.extmetadata?.LicenseUrl?.value || '', page: v.descriptionurl }] };
+      sources: v.derivatives.filter(x => /webm/.test(x.type) && x.height >= 360 && x.height <= 1080).map(x => ({ url: x.src.split('?')[0], h: x.height, mbps: +((x.bandwidth || 0) / 1e6).toFixed(1) })),
+      poster: thumb, by: plain(v.extmetadata?.Artist?.value) || 'Unknown author', licence: v.extmetadata.LicenseShortName.value, licenceUrl: v.extmetadata?.LicenseUrl?.value || '', page: v.descriptionurl }] };
   }
   return { note: `${q}, looked at ${looked} of ${list.length}`, items: [] };
 }

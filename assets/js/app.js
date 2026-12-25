@@ -1,0 +1,355 @@
+import { settings, set, load, save, favorites, hidden, dayKey } from './store.js';
+import { createTimer, format } from './timer.js';
+import { library, loadLibrary, resolveCommons, sceneSource, credit } from './library.js';
+import { createStage } from './stage.js';
+import { createWeather, WEATHER } from './weather.js';
+import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js';
+import { createSpotify, embedUrl, redirectUri } from './spotify.js';
+
+const $ = id => document.getElementById(id), body = document.body;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const safe = u => (/^https:\/\//.test(u || '') ? esc(u) : '');
+const icon = n => `<svg><use href="#i-${n}"/></svg>`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const human = ms => { const m = Math.floor(ms / 60000); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + (m % 60 ? m % 60 + 'm' : ''); };
+let toastTimer; function toast(text) { $('toast').textContent = text; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 3600); }
+
+/* ---------- timer ---------- */
+const timer = createTimer({ state: load('timer', { length: settings.countdown * 60000 }), options: () => settings.pomo });
+const PHASE = { focus: 'Focus', short: 'Short break', long: 'Long break' };
+const log = load('log', {});
+timer.on('study', ({ ms, at }) => { const d = dayKey(at); log[d] = (log[d] || 0) + ms; save('log', log); drawToday(); });
+timer.on('change', () => { save('timer', timer.state); drawTimer(); awake(); });
+timer.on('finish', ({ finished, next, late }) => {
+  const away = late > 90000;
+  const text = finished === 'countdown' ? 'Time is up. Nice work.' : finished === 'focus' ? `Focus done. Time for a ${next === 'long' ? 'long' : 'short'} break.` : 'Break over. Ready to focus?';
+  toast(away ? text + ' It ended while you were away.' : text);
+  if (away) return;
+  if (settings.chime !== 'none') chime(settings.chime, settings.chimeVolume);
+  if (settings.notify && document.hidden && 'Notification' in window && Notification.permission === 'granted') try { new Notification('Aesthetic Stopwatch', { body: text, icon: 'assets/img/icon-180.png' }); } catch { /* some phones only allow this from a service worker */ }
+});
+
+let shown = '';
+function drawClock() {
+  const s = timer.state, e = timer.elapsed(), t = timer.target();
+  const ms = s.mode === 'stopwatch' ? e : Math.max(0, t - e);
+  const f = format(ms, { decimals: settings.decimals && s.mode === 'stopwatch', up: s.mode !== 'stopwatch' });
+  if (f.main !== shown) {
+    shown = f.main;
+    $('digits').innerHTML = [...f.main].map(c => `<i${c === ':' ? ' class="c"' : ''}>${c}</i>`).join('');
+    body.classList.toggle('long', f.main.length > 5);
+    document.title = s.running || e ? `${f.main} · ${s.mode === 'pomodoro' ? PHASE[s.phase] : 'Aesthetic Stopwatch'}` : 'Aesthetic Stopwatch: a calm study timer with lofi scenes and music';
+  }
+  $('dec').textContent = f.dec;
+}
+function drawTimer() {
+  const s = timer.state, e = timer.elapsed();
+  document.querySelectorAll('[data-mode]').forEach(b => { const on = b.dataset.mode === s.mode; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+  $('goBtn').textContent = s.running ? 'Pause' : s.done ? 'Again' : e ? 'Resume' : 'Start';
+  $('goBtn').classList.toggle('running', s.running);
+  $('sideBtn').hidden = s.mode === 'countdown';
+  $('sideBtn').textContent = s.mode === 'pomodoro' ? 'Skip' : 'Lap';
+  $('sideBtn').disabled = s.mode === 'stopwatch' && !e;
+  $('resetBtn').disabled = !e && !s.running && s.phase === 'focus' && s.round === 1;
+  $('note').innerHTML = s.mode === 'pomodoro' ? `${PHASE[s.phase]} <span class="dots" aria-label="Round ${s.round} of ${settings.pomo.rounds}">${Array.from({ length: settings.pomo.rounds }, (_, i) => `<b class="${i < s.round - (s.phase === 'focus' ? 1 : 0) ? 'on' : ''}"></b>`).join('')}</span>` : s.done ? 'Done. Take a breath.' : '';
+  const fresh = !s.running && !e;
+  if (s.mode === 'countdown' && (fresh || s.done)) {
+    const m = Math.round(s.length / 60000);
+    $('extra').innerHTML = `<span class="stepper"><button data-add="-5" aria-label="5 minutes less">−</button><input id="mins" type="number" inputmode="numeric" min="1" max="1439" value="${m}" aria-label="Minutes"><span>min</span><button data-add="5" aria-label="5 minutes more">+</button></span>` + [25, 45, 60, 90, 120].map(n => `<button class="chip" data-min="${n}" aria-pressed="${n === m}">${n < 60 ? n + 'm' : n % 60 ? '1h 30m' : n / 60 + 'h'}</button>`).join('');
+  } else if (s.mode === 'pomodoro' && fresh && s.phase === 'focus' && s.round === 1) {
+    const p = settings.pomo;
+    $('extra').innerHTML = [[25, 5, 15], [50, 10, 20], [90, 20, 30]].map(([a, b, c]) => `<button class="chip" data-pomo="${a},${b},${c}" aria-pressed="${p.focus === a && p.short === b}">${a} / ${b}</button>`).join('') + '<button class="chip" data-panel="settings">Change times</button>';
+  } else $('extra').innerHTML = '';
+  $('laps').innerHTML = s.laps.slice(0, 40).map((x, i, all) => `<li><b>${s.laps.length - i}</b>${format(x - (s.laps[i + 1] || 0), { decimals: true }).main}${format(x - (s.laps[i + 1] || 0), { decimals: true }).dec}</li>`).join('');
+  shown = ''; drawClock(); drawToday();
+}
+function frame() { drawClock(); if (settings.decimals && timer.state.running && timer.state.mode === 'stopwatch' && !document.hidden) requestAnimationFrame(frame); }
+function beat() { timer.tick(); if (timer.state.running) { drawClock(); if (Date.now() - lastSave > 20000) { lastSave = Date.now(); timer.credit(); save('timer', timer.state); } } dayCheck(); }
+let lastSave = Date.now();
+try { new Worker('assets/js/tick.js').onmessage = beat; } catch { setInterval(beat, 500); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { beat(); drawClock(); requestAnimationFrame(frame); awake(); } });
+addEventListener('pagehide', () => { if (timer.state.running) timer.credit(); save('timer', timer.state); });
+
+function go() { audio(); timer.toggle(); requestAnimationFrame(frame); if (timer.state.running && settings.autoFocus) focus(true); }
+$('goBtn').onclick = go;
+$('resetBtn').onclick = () => timer.reset();
+$('sideBtn').onclick = () => (timer.state.mode === 'pomodoro' ? timer.skip() : timer.lap());
+document.querySelector('.modes').addEventListener('click', e => e.target.dataset.mode && timer.setMode(e.target.dataset.mode));
+document.querySelector('.modes').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const all = [...e.currentTarget.children], n = all[(all.indexOf(e.target) + d + 3) % 3]; timer.setMode(n.dataset.mode); n.focus(); });
+function length(m) { m = Math.min(1439, Math.max(1, Math.round(m) || 1)); set({ countdown: m }); timer.reset(); timer.setLength(m * 60000); }
+$('extra').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.min) length(+b.dataset.min);
+  if (b.dataset.add) { const m = +$('mins').value; length(m + +b.dataset.add < 1 ? 1 : m === 1 && +b.dataset.add > 0 ? 5 : m + +b.dataset.add); }
+  if (b.dataset.pomo) { const [focusM, short, long] = b.dataset.pomo.split(',').map(Number); set({ pomo: { ...settings.pomo, focus: focusM, short, long } }); drawTimer(); }
+});
+$('extra').addEventListener('change', e => { if (e.target.id === 'mins') length(+e.target.value); });
+$('extra').addEventListener('keydown', e => { if (e.target.id === 'mins' && e.key === 'Enter') { length(+e.target.value); go(); $('goBtn').focus(); } });
+
+/* ---------- today: list and study time ---------- */
+let tasks = load('tasks', []);
+const pending = () => (timer.state.running && timer.isStudy() ? Math.max(0, Math.min(timer.elapsed(), timer.target()) - timer.state.logged) : 0);
+function drawToday() { const t = (log[dayKey()] || 0) + pending(); $('todayTime').textContent = human(t); }
+function drawTask() { const t = tasks.find(x => x.now && !x.done) || tasks.find(x => !x.done); $('taskLine').textContent = t ? t.text : tasks.length ? 'All done for today' : 'What are you studying?'; }
+const saveTasks = () => { save('tasks', tasks); drawTask(); };
+
+/* ---------- backgrounds ---------- */
+const favScenes = favorites('scenes'), hideScenes = hidden('scenes');
+const quality = () => { if (settings.quality !== 'auto') return settings.quality; const c = navigator.connection; if (c?.saveData || /2g|3g/.test(c?.effectiveType || '')) return 'low'; return Math.max(innerWidth, innerHeight) * (devicePixelRatio || 1) > 1500 && (navigator.deviceMemory || 8) > 3 ? 'high' : 'mid'; };
+let failures = 0;
+const stage = createStage($('stage'), {
+  quality,
+  onfail(scene) { // a source is down or offline: try another, then fall back to one painted by code
+    failures++; const rest = usable().filter(s => s.id !== scene.id);
+    show(failures > 2 || !rest.length ? { id: 'xaurora', src: 'code', shader: 'aurora', cat: 'light', name: 'Aurora, painted by code' } : pickFrom(rest), false);
+  },
+  onready() { failures = 0; },
+});
+const portrait = () => innerHeight > innerWidth * 1.1;
+const fits = s => !s.tall || portrait();
+const usable = () => library.scenes.filter(s => fits(s) && !hideScenes.has(s.id) && (s.src !== 'commons' || s.sources));
+const pickFrom = a => a[Math.floor(Math.random() * a.length)];
+let scene = null, recent = [];
+async function show(s, keep = true) {
+  if (!s) return;
+  if (s.src === 'commons' && !s.sources) { await resolveCommons([s]); if (!s.sources) return stage.show({ src: 'commons' }); }
+  scene = s; recent = [s.id, ...recent].slice(0, 12);
+  if (keep) save('scene', { item: s, day: dayKey() });
+  const cat = library.categories.find(c => c.id === s.cat); document.documentElement.style.setProperty('--accent', cat?.accent || '#ffc98a');
+  const c = credit(s); $('sceneName').textContent = s.name; $('sceneBy').textContent = s.src === 'code' ? 'Made here' : 'by ' + c.by;
+  $('loveScene').setAttribute('aria-pressed', favScenes.has(s.id));
+  document.querySelectorAll('.tile[data-id]').forEach(t => t.setAttribute('aria-current', t.dataset.id === s.id));
+  return stage.show(s);
+}
+function nextScene() {
+  const inCat = usable().filter(s => sceneCat === 'fav' ? favScenes.has(s.id) : sceneCat === 'all' || sceneCat === 'new' ? true : s.cat === sceneCat);
+  const pool = inCat.filter(s => !recent.includes(s.id)); show(pickFrom(pool.length ? pool : inCat.length ? inCat : usable()));
+}
+// Which picture to open with: something new on a new day, otherwise where you left off.
+function firstScene() {
+  const last = load('scene', null), favs = favScenes.all().filter(fits);
+  if (settings.newScene === 'favorites' && favs.length) return pickFrom(favs);
+  if (last?.item && fits(last.item) && (last.day === dayKey() || settings.newScene === 'never')) return library.scenes.find(s => s.id === last.item.id) || last.item;
+  const fresh = usable().filter(s => library.fresh.has(s.id)), lofi = usable().filter(s => ['lofi', 'rain', 'pets'].includes(s.cat) && s.src === 'pixabay');
+  if (!last) return lofi.find(s => s.id === (portrait() ? 'p363704' : 'p297863')) || lofi[0] || usable()[0];
+  return fresh.length ? pickFrom(fresh) : pickFrom(usable().filter(s => s.id !== last.item?.id));
+}
+let day = dayKey();
+async function dayCheck() { if (day === dayKey()) return; day = dayKey(); drawToday(); await loadLibrary(); await resolveCommons(library.scenes); if (settings.newScene === 'daily' && !timer.state.running) show(firstScene()); }
+$('nextScene').onclick = nextScene;
+$('loveScene').onclick = () => { if (!scene) return; const on = favScenes.toggle(scene); $('loveScene').setAttribute('aria-pressed', on); toast(on ? 'Saved to your favorite backgrounds' : 'Removed from favorites'); if (panel === 'scenes') redraw(); };
+const weather = createWeather($('weather'));
+
+/* ---------- music ---------- */
+const favTracks = favorites('tracks'), hideTracks = hidden('tracks');
+const player = new Audio(); player.preload = 'none';
+let track = null, queue = [], source = 'tracks', misses = 0;
+const DRIFT = { id: 'drift', name: 'Endless drift', by: 'Made up as it plays, works offline', mood: 'ambient', url: 'drift' };
+const tracksIn = mood => mood === 'fav' ? favTracks.all() : library.tracks.filter(t => (mood === 'all' || t.mood === mood) && !hideTracks.has(t.id));
+function refill() { queue = tracksIn(settings.musicMood).slice(); for (let i = queue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [queue[i], queue[j]] = [queue[j], queue[i]]; } queue = [...queue.filter(t => library.fresh.has(t.id)), ...queue.filter(t => !library.fresh.has(t.id))].filter(t => t.id !== track?.id); }
+let driftOn = false;
+const playing = () => source === 'spotify' ? !!spotify.state?.playing : driftOn || !player.paused;
+function play(t) {
+  leaveSpotify(); if (t) track = t; if (!track) { refill(); track = queue.shift() || DRIFT; }
+  if (track.url === 'drift') { player.pause(); audio(); startDrift(settings.musicVolume); driftOn = true; } else { stopDrift(); driftOn = false; if (player.src !== track.url) player.src = track.url; player.volume = (settings.musicVolume / 100) ** 1.5; player.play().catch(e => { if (e.name === 'NotAllowedError') toast('Press play once more to let the browser start the music.'); }); }
+  drawMusic();
+}
+function pauseMusic() { if (source === 'spotify') spotify.pause(); player.pause(); stopDrift(); driftOn = false; drawMusic(); }
+function nextTrack() { if (source === 'spotify') return spotify.next(); if (!queue.length) refill(); play(queue.shift() || track || DRIFT); }
+player.onended = nextTrack; player.onplay = player.onpause = () => drawMusic(); player.onplaying = () => { misses = 0; };
+player.onerror = () => { if (!player.src || track?.url === 'drift') return; if (++misses > 4) { misses = 0; toast('The music sources are not answering, so here is some made on the spot.'); return play(DRIFT); } nextTrack(); };
+function drawMusic() {
+  const on = playing(), s = source === 'spotify' ? spotify.state : null, t = s || track;
+  $('playBtn').innerHTML = icon(on ? 'pause' : 'play'); $('playBtn').setAttribute('aria-label', on ? 'Pause music' : 'Play music');
+  $('nowName').textContent = t ? t.name : 'Music'; $('nowBy').textContent = t ? (s ? s.by + ' · Spotify' : t.by) : 'Press play for something soft';
+  $('loveTrack').hidden = !!s || !track || track.id === 'drift'; $('loveTrack').setAttribute('aria-pressed', !!track && favTracks.has(track.id));
+  if ('mediaSession' in navigator && track && !s) { navigator.mediaSession.metadata = new MediaMetadata({ title: track.name, artist: track.by, album: 'Aesthetic Stopwatch' }); navigator.mediaSession.setActionHandler('nexttrack', nextTrack); }
+  if (panel === 'sound') document.querySelectorAll('#panelBody [data-track]').forEach(li => li.classList.toggle('cur', li.dataset.track === track?.id));
+}
+$('playBtn').onclick = () => { if (source === 'spotify') return spotify.toggle(); playing() ? pauseMusic() : play(); };
+$('nextBtn').onclick = nextTrack;
+$('loveTrack').onclick = () => { const on = favTracks.toggle(track); $('loveTrack').setAttribute('aria-pressed', on); toast(on ? 'Saved to your favorite tracks' : 'Removed from favorites'); if (panel === 'sound') redraw(); };
+
+/* Spotify's rules do not allow its music to be mixed with other sound, so the rest goes quiet while it plays. */
+const spotify = createSpotify({ onplay() { source = 'spotify'; player.pause(); stopDrift(); driftOn = false; hush(true); }, onstate(s) { if (!s) leaveSpotify(true); else hush(s.playing); drawMusic(); if (panel === 'sound' && soundTab === 'spotify') drawSpotNow(); } });
+function leaveSpotify(silent) { if (source === 'spotify') { source = 'tracks'; if (!silent) spotify.pause(); hush(false); } }
+
+/* ---------- panels ---------- */
+let panel = null, opener = null, sceneCat = load('sceneCat', 'all'), sceneTab = 'scenes', soundTab = 'music';
+const TITLE = { scenes: 'Backgrounds', sound: 'Sound', settings: 'Settings', tasks: 'Today' };
+function open(name, from, tab) {
+  if (panel === name && !tab) return close();
+  panel = name; opener = from || document.activeElement;
+  if (name === 'scenes') sceneTab = tab || 'scenes';
+  $('panelTitle').textContent = TITLE[name]; $('panel').classList.toggle('wide', name === 'scenes'); $('panel').hidden = false;
+  document.querySelectorAll('[data-panel][aria-expanded]').forEach(b => b.setAttribute('aria-expanded', b.dataset.panel === name));
+  redraw(); $('panelBody').scrollTop = 0; $('panelBody').focus({ preventScroll: true });
+}
+function close() { if (!panel) return; panel = null; $('panel').hidden = true; document.querySelectorAll('[data-panel][aria-expanded]').forEach(b => b.setAttribute('aria-expanded', false)); $('panelBody').innerHTML = ''; opener?.focus?.({ preventScroll: true }); }
+const redraw = () => draw[panel]?.($('panelBody'));
+document.addEventListener('click', e => { const b = e.target.closest('[data-panel]'); if (b) open(b.dataset.panel, b, b.dataset.tab); });
+$('closePanel').onclick = close;
+$('stage').parentElement.addEventListener('pointerdown', e => { if (panel && !e.target.closest('.panel,.dock,.top,[data-panel],button,input')) close(); });
+const chips = (name, list, current) => `<div class="chips" role="group">${list.map(([id, text]) => `<button class="chip" data-${name}="${id}" aria-pressed="${id === current}">${esc(text)}</button>`).join('')}</div>`;
+const slider = (id, value, label, max = 100) => `<input type="range" id="${id}" min="0" max="${max}" value="${value}" style="--v:${value / max * 100}%" aria-label="${esc(label)}">`;
+document.addEventListener('input', e => { if (e.target.type === 'range') e.target.style.setProperty('--v', e.target.value / e.target.max * 100 + '%'); });
+
+const draw = {
+  scenes(el) {
+    const tabs = `<div class="tabs"><button class="chip" data-tabto="scenes" aria-pressed="${sceneTab === 'scenes'}">Pictures</button><button class="chip" data-tabto="weather" aria-pressed="${sceneTab === 'weather'}">Snow, rain and more</button></div>`;
+    if (sceneTab === 'weather') {
+      el.innerHTML = tabs + `<p>These fall over any background. Move the mouse or your finger and they answer.</p><h3>Weather</h3>${chips('weather', WEATHER, settings.weather)}<div class="row"><span class="lab">How much</span>${slider('wAmount', settings.weatherAmount, 'How much')}</div>${weather.blocked() ? '<p class="fine">Your device asks for less motion, so weather stays off.</p>' : ''}<div class="row"><span class="lab">Darken the picture<small>Makes the clock easier to read</small></span>${slider('dim', settings.dim, 'Darken the picture', 70)}</div>`;
+      return;
+    }
+    const all = usable(), count = c => all.filter(s => s.cat === c).length;
+    const cats = [['all', 'All'], ['fav', 'Favorites'], ...(all.some(s => library.fresh.has(s.id)) ? [['new', 'New today']] : []), ...library.categories.filter(c => count(c.id)).map(c => [c.id, c.name])];
+    if (!cats.some(c => c[0] === sceneCat)) sceneCat = 'all';
+    let list = sceneCat === 'fav' ? favScenes.all() : sceneCat === 'new' ? all.filter(s => library.fresh.has(s.id)) : sceneCat === 'all' ? mixed(all) : all.filter(s => s.cat === sceneCat);
+    list = [...list.filter(s => library.fresh.has(s.id)), ...list.filter(s => !library.fresh.has(s.id))];
+    const c = scene && credit(scene);
+    el.innerHTML = tabs + chips('cat', cats, sceneCat) + (list.length ? `<div class="grid">${list.map(s => `<div class="cell"><button class="tile" data-id="${esc(s.id)}" aria-current="${s.id === scene?.id}"><span class="pic" data-pic="${esc(s.id)}"></span><b>${esc(s.name)}</b><small>${esc(library.categories.find(x => x.id === s.cat)?.name || '')}</small></button>${library.fresh.has(s.id) ? '<span class="new">New</span>' : ''}<button class="ico heart" data-love="${esc(s.id)}" aria-pressed="${favScenes.has(s.id)}" aria-label="Favorite: ${esc(s.name)}">${icon('heart')}</button></div>`).join('')}</div>` : `<p class="empty">${sceneCat === 'fav' ? 'Press the heart on a background and it waits for you here.' : 'Nothing here right now. Check your connection.'}</p>`) +
+      (scene && c.page ? `<p class="fine">Now showing <a href="${safe(c.page)}" target="_blank" rel="noopener">${esc(scene.name)}</a> by ${esc(c.by)}, ${c.licenceUrl ? `<a href="${safe(c.licenceUrl)}" target="_blank" rel="noopener">${esc(c.licence)}</a>` : esc(c.licence)}, from ${esc(c.site)}. <button class="chip" id="hideScene">Don’t show it again</button></p>` : '') + '<p class="fine"><a href="credits.html">All credits and licences</a></p>';
+    const pool = new Map(list.map(s => [s.id, s])); eyes?.disconnect();
+    eyes = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { eyes.unobserve(x.target); preview(x.target, pool.get(x.target.dataset.pic)); } }), { root: el, rootMargin: '180px' });
+    el.querySelectorAll('[data-pic]').forEach(p => eyes.observe(p));
+  },
+  sound(el) {
+    const tabs = `<div class="tabs">${[['music', 'Music'], ['nature', 'Rain and nature'], ['spotify', 'Spotify']].map(([a, b]) => `<button class="chip" data-stab="${a}" aria-pressed="${a === soundTab}">${b}</button>`).join('')}</div>`;
+    if (soundTab === 'nature') {
+      const lv = load('sounds', {});
+      el.innerHTML = tabs + `<p>Mix your own. They play along with the music, or alone.</p>${SOUNDS.map(([id, n]) => `<div class="row"><span class="lab">${n}</span><input type="range" data-sound="${id}" min="0" max="100" value="${lv[id] || 0}" style="--v:${lv[id] || 0}%" aria-label="${n}"></div>`).join('')}<p style="margin-top:14px"><button class="btn plain" id="quietAll">Turn all off</button></p>`; return;
+    }
+    if (soundTab === 'spotify') { drawSpotify(el, tabs); return; }
+    const list = tracksIn(settings.musicMood), isNew = t => library.fresh.has(t.id);
+    el.innerHTML = tabs + `<div class="row"><span class="lab">Volume</span>${slider('mVol', settings.musicVolume, 'Music volume')}</div><div style="height:12px"></div>${chips('mood', [['all', 'All'], ['fav', 'Favorites'], ['beats', 'Soft beats'], ['piano', 'Quiet piano'], ['ambient', 'Ambient']], settings.musicMood)}<ul class="list">${[...list.filter(isNew), ...list.filter(t => !isNew(t)), ...(settings.musicMood === 'fav' ? [] : [DRIFT])].map(t => `<li data-track="${esc(t.id)}" class="${t.id === track?.id ? 'cur' : ''}"><button class="name" data-play="${esc(t.id)}"><b>${esc(t.name)}${isNew(t) ? ' · new' : ''}</b><small>${esc(t.by)}</small></button>${t.id === 'drift' ? '' : `<button class="ico heart" data-lovet="${esc(t.id)}" aria-pressed="${favTracks.has(t.id)}" aria-label="Favorite: ${esc(t.name)}">${icon('heart')}</button><button class="ico" data-hidet="${esc(t.id)}" aria-label="Never play ${esc(t.name)}" title="Never play this">${icon('close')}</button>`}</li>`).join('')}</ul>${list.length ? '' : `<p class="empty">${settings.musicMood === 'fav' ? 'Press the heart on a track and it waits for you here.' : 'No tracks here right now.'}</p>`}<p class="fine">${track?.page && source === 'tracks' ? `Playing <a href="${safe(track.page)}" target="_blank" rel="noopener">${esc(track.name)}</a> by ${esc(track.by)}, ${esc(track.licence)}. ` : ''}<a href="credits.html">All credits and licences</a></p>`;
+  },
+  settings(el) {
+    const s = settings, p = s.pomo, sel = (id, v, o) => `<select id="${id}">${o.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('')}</select>`, sw = (id, v) => `<input type="checkbox" class="switch" role="switch" id="${id}"${v ? ' checked' : ''}>`;
+    const row = (id, label, ctl, small = '') => `<div class="row"><label for="${id}">${label}${small ? `<small>${small}</small>` : ''}</label>${ctl}</div>`, num = (id, v, max) => `<input class="field num" type="number" inputmode="numeric" min="1" max="${max}" id="${id}" value="${v}">`;
+    el.innerHTML = `<h3>Clock</h3>${row('clockFace', 'Numbers', sel('clockFace', s.clockFace, [['soft', 'Soft serif'], ['bold', 'Bold serif'], ['round', 'Round']]))}${row('clockSize', 'Size', sel('clockSize', s.clockSize, [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']]))}${row('clockPlace', 'Place', sel('clockPlace', s.clockPlace, [['middle', 'Middle'], ['corner', 'Bottom left']]), 'The corner leaves the picture clear')}${row('decimals', 'Show hundredths on the stopwatch', sw('decimals', s.decimals))}
+    <h3>Pomodoro</h3>${row('pFocus', 'Focus minutes', num('pFocus', p.focus, 180))}${row('pShort', 'Short break', num('pShort', p.short, 60))}${row('pLong', 'Long break', num('pLong', p.long, 120))}${row('pRounds', 'Rounds before the long break', num('pRounds', p.rounds, 12))}${row('pAuto', 'Start the next part by itself', sw('pAuto', p.auto))}
+    <h3>When time is up</h3>${row('chime', 'Sound', sel('chime', s.chime, [['bell', 'Soft bells'], ['bowl', 'Singing bowl'], ['wood', 'Wood taps'], ['none', 'No sound']]))}<div class="row"><span class="lab">Loudness</span>${slider('chimeVolume', s.chimeVolume, 'Bell loudness')}</div>${row('notify', 'Also send a notification', sw('notify', s.notify), 'When this tab is in the background')}
+    <h3>Focus</h3>${row('autoFocus', 'Enter focus mode when I press Start', sw('autoFocus', s.autoFocus))}${row('awake', 'Keep the screen on while the timer runs', sw('awake', s.awake))}
+    <h3>Background</h3>${row('newScene', 'Open with', sel('newScene', s.newScene, [['daily', 'Something new each day'], ['favorites', 'One of my favorites'], ['never', 'The last one I used']]))}${row('quality', 'Video quality', sel('quality', s.quality, [['auto', 'Automatic'], ['high', 'High'], ['mid', 'Medium'], ['low', 'Light']]), 'Light saves data and battery')}
+    <div class="row"><span class="lab">Hidden backgrounds and tracks<small>${hideScenes.count() + hideTracks.count()} hidden</small></span><button class="btn plain" id="unhide">Bring back</button></div>
+    <h3>Keys</h3><p>Space start or pause · L lap · R reset · F focus · Shift F full screen · N next background · M music · W weather · T today · Esc close</p>
+    <p class="fine">Your times, lists and favorites stay in this browser. There are no accounts, ads or trackers. <a href="credits.html">Credits and privacy</a></p>`;
+  },
+  tasks(el) {
+    const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; }), v = days.map(d => (log[dayKey(+d)] || 0) + (dayKey(+d) === dayKey() ? pending() : 0)), max = Math.max(...v, 36e5);
+    el.innerHTML = `<form id="taskForm" style="display:flex;gap:8px;margin-bottom:10px"><input class="field" id="taskIn" maxlength="120" placeholder="Add something to study" aria-label="Add something to study" autocomplete="off"><button class="btn">Add</button></form><ul class="list">${tasks.map((t, i) => `<li class="${t.done ? 'done' : ''} ${t.now ? 'cur' : ''}"><button class="tick" data-done="${i}" aria-label="${t.done ? 'Not done' : 'Done'}: ${esc(t.text)}">${icon('check')}</button><button class="name" data-now="${i}" title="Show under the clock"><b style="white-space:normal">${esc(t.text)}</b></button><button class="ico" data-del="${i}" aria-label="Remove ${esc(t.text)}">${icon('close')}</button></li>`).join('')}</ul>${tasks.length ? '<p class="fine">Press a line to show it above the clock.</p>' : ''}
+    <h3>Study time</h3><div class="week" role="img" aria-label="${days.map((d, i) => d.toLocaleDateString('en', { weekday: 'long' }) + ' ' + human(v[i])).join(', ')}">${days.map((d, i) => `<div class="${i === 6 ? 't' : ''}"><span>${v[i] ? human(v[i]) : ''}</span><i style="height:${Math.round(v[i] / max * 74)}px"></i>${d.toLocaleDateString('en', { weekday: 'short' })}</div>`).join('')}</div><p class="fine">${human(v.reduce((a, b) => a + b, 0))} in the last seven days. Breaks are not counted.</p>`;
+  },
+};
+let eyes = null;
+// "All" shows one from each kind in turn, so the first screen already has variety.
+function mixed(list) { const by = {}; list.forEach(s => (by[s.cat] ||= []).push(s)); const out = [], rows = library.categories.map(c => by[c.id] || []); for (let i = 0; out.length < list.length && i < 200; i++) rows.forEach(r => r[i] && out.push(r[i])); return out; }
+function preview(el, s) {
+  if (!s) return;
+  if (s.src === 'code') { el.style.background = { aurora: 'linear-gradient(#0b1426,#1d8f6c 55%,#0a1420)', silk: 'linear-gradient(130deg,#2a2140,#a4627e,#e7a489)', glass: 'radial-gradient(circle at 30% 60%,#e59a4b 6%,transparent 18%),radial-gradient(circle at 70% 45%,#7aa7e6 5%,transparent 17%),#141526', dusk: 'linear-gradient(#201f35,#5e4155,#b57c67)' }[s.shader]; return; }
+  if (s.poster) { const im = new Image(); im.alt = ''; im.onload = () => im.classList.add('ok'); im.src = s.poster; el.append(im); return; }
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.tabIndex = -1; v.onloadeddata = () => v.classList.add('ok'); v.src = sceneSource(s, 'low') + '#t=1'; el.append(v);
+  const t = el.closest('.tile'); t.onpointerenter = () => v.play().catch(() => {}); t.onpointerleave = () => v.pause();
+}
+
+function drawSpotNow() { const n = $('spotNow'); if (!n) return; const s = spotify.state; n.innerHTML = s ? `<div class="row"><img src="${safe(s.image)}" alt="" width="64" height="64" style="border-radius:4px"><span class="lab"><a href="${safe(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a><small>${esc(s.by)} · on Spotify</small></span><button class="ico" data-sp="prev" aria-label="Previous">${icon('prev')}</button><button class="ico" data-sp="toggle" aria-label="Play or pause">${icon(s.playing ? 'pause' : 'play')}</button><button class="ico" data-sp="next" aria-label="Next">${icon('next')}</button></div><div class="row"><span class="lab">Volume</span>${slider('spVol', load('spotify-volume', 0.5) * 100, 'Spotify volume')}</div>` : ''; }
+async function drawSpotify(el, tabs) {
+  const link = load('spotify-link', '');
+  if (!spotify.connected) {
+    el.innerHTML = tabs + `<h3>Play a playlist now</h3><p>Paste a Spotify link. No setup. You hear full songs if this browser is signed in to Spotify.</p><form id="embedForm" style="display:flex;gap:8px;margin:12px 0"><input class="field" id="embedIn" placeholder="https://open.spotify.com/playlist/..." aria-label="Spotify link" value="${esc(link)}"><button class="btn">Load</button></form><div id="embedBox">${embedUrl(link) ? `<iframe class="embed" title="Spotify player" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" src="${esc(embedUrl(link))}"></iframe>` : ''}</div>
+    <h3>Connect your own Spotify</h3><p>Your playlists appear here and play from the bar below. It needs Spotify Premium and a two-minute setup, once.</p><ol class="steps"><li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify’s developer dashboard</a>, sign in and press <b>Create app</b>. Any name will do.</li><li>As the Redirect URI, paste <code>${esc(redirectUri())}</code></li><li>Tick <b>Web API</b> and <b>Web Playback SDK</b>, then save.</li><li>Copy the <b>Client ID</b> and paste it here. Leave the Client secret alone, it is not needed.</li></ol><form id="spotForm" style="display:flex;gap:8px"><input class="field" id="spotIn" placeholder="Client ID" aria-label="Spotify Client ID" autocomplete="off" spellcheck="false" value="${esc(spotify.clientId)}"><button class="btn">Connect</button></form><p class="fine">Spotify’s rules do not let its music mix with other sound, so the site’s own music and rain go quiet while it plays.</p>`;
+    return;
+  }
+  el.innerHTML = tabs + '<div id="spotNow"></div><h3>Your playlists</h3><div class="spot" id="spotGrid"><p>Loading…</p></div><p style="margin-top:20px"><button class="btn plain" id="spotOff">Disconnect Spotify</button></p>'; drawSpotNow();
+  try { const list = await spotify.playlists(); const g = $('spotGrid'); if (g) g.innerHTML = list.map(p => `<button data-spot="${esc(p.uri)}">${p.image ? `<img src="${safe(p.image)}" alt="" loading="lazy">` : '<span class="x"></span>'}${esc(p.name)}</button>`).join('') || '<p>No playlists in your library yet.</p>'; } catch (e) { const g = $('spotGrid'); if (g) g.innerHTML = `<p>${esc(e.message)}</p>`; }
+}
+
+$('panelBody').addEventListener('submit', async e => {
+  e.preventDefault(); const id = e.target.id;
+  if (id === 'taskForm') { const t = $('taskIn').value.trim(); if (!t) return; tasks.push({ text: t }); saveTasks(); redraw(); $('taskIn').focus(); }
+  if (id === 'embedForm') { const v = $('embedIn').value.trim(); if (!embedUrl(v)) return toast('That is not a Spotify link. Copy it from Share in Spotify.'); save('spotify-link', v); pauseMusic(); Object.keys(load('sounds', {})).forEach(k => setSound(k, 0)); redraw(); }
+  if (id === 'spotForm') try { await spotify.connect($('spotIn').value); } catch (x) { toast(x.message); }
+});
+$('panelBody').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.tabto) { sceneTab = d.tabto; redraw(); }
+  if (d.cat) { sceneCat = d.cat; save('sceneCat', sceneCat); redraw(); }
+  if (d.id) { const s = [...library.scenes, ...favScenes.all()].find(x => x.id === d.id); show(s); if (innerWidth < 760) close(); }
+  if (d.love) { const s = [...library.scenes, ...favScenes.all()].find(x => x.id === d.love); const on = favScenes.toggle(s); b.setAttribute('aria-pressed', on); if (scene?.id === s.id) $('loveScene').setAttribute('aria-pressed', on); if (sceneCat === 'fav') redraw(); }
+  if (b.id === 'hideScene') { hideScenes.add(scene.id); nextScene(); redraw(); toast('Hidden. Settings can bring it back.'); }
+  if (d.weather) { set({ weather: d.weather }); weather.set(d.weather, settings.weatherAmount); redraw(); }
+  if (d.stab) { soundTab = d.stab; redraw(); }
+  if (d.mood) { set({ musicMood: d.mood }); queue = []; redraw(); }
+  if (d.play) { const t = d.play === 'drift' ? DRIFT : [...library.tracks, ...favTracks.all()].find(x => x.id === d.play); t.id === track?.id && playing() ? pauseMusic() : play(t); redraw(); }
+  if (d.lovet) { const t = [...library.tracks, ...favTracks.all()].find(x => x.id === d.lovet); b.setAttribute('aria-pressed', favTracks.toggle(t)); drawMusic(); if (settings.musicMood === 'fav') redraw(); }
+  if (d.hidet) { hideTracks.add(d.hidet); queue = queue.filter(t => t.id !== d.hidet); if (track?.id === d.hidet && playing()) nextTrack(); redraw(); }
+  if (b.id === 'quietAll') { SOUNDS.forEach(([k]) => setSound(k, 0)); save('sounds', {}); redraw(); }
+  if (b.id === 'unhide') { hideScenes.clear(); hideTracks.clear(); redraw(); toast('Everything is back.'); }
+  if (d.done) { const t = tasks[d.done]; t.done = !t.done; if (t.done) t.now = false; saveTasks(); redraw(); }
+  if (d.now) { tasks.forEach((t, i) => { t.now = i === +d.now; }); tasks[d.now].done = false; saveTasks(); redraw(); }
+  if (d.del) { tasks.splice(d.del, 1); saveTasks(); redraw(); }
+  if (d.spot) { toast('Starting Spotify…'); try { await spotify.play(d.spot); } catch (x) { toast(x.message); } }
+  if (d.sp) spotify[d.sp]();
+  if (b.id === 'spotOff') { spotify.disconnect(); redraw(); toast('Spotify is disconnected and its details are gone from this browser.'); }
+});
+$('panelBody').addEventListener('input', e => {
+  const t = e.target, v = +t.value;
+  if (t.dataset.sound) { leaveSpotify(); setSound(t.dataset.sound, v); const s = load('sounds', {}); s[t.dataset.sound] = v; save('sounds', s); }
+  if (t.id === 'mVol') { set({ musicVolume: v }); player.volume = (v / 100) ** 1.5; if (driftOn) driftLevel(v); }
+  if (t.id === 'wAmount') { set({ weatherAmount: v }); weather.set(settings.weather, v); }
+  if (t.id === 'dim') { set({ dim: v }); look(); }
+  if (t.id === 'spVol') spotify.volume(v / 100);
+});
+$('panelBody').addEventListener('change', async e => {
+  const t = e.target, id = t.id, v = t.type === 'checkbox' ? t.checked : t.value;
+  if (['clockFace', 'clockSize', 'clockPlace', 'decimals', 'chime', 'autoFocus', 'awake', 'newScene', 'quality'].includes(id)) { set({ [id]: v }); look(); drawTimer(); awake(); requestAnimationFrame(frame); }
+  if (id === 'chime') chime(v, settings.chimeVolume);
+  if (id === 'chimeVolume') { set({ chimeVolume: +v }); chime(settings.chime, +v); }
+  if (id === 'quality' && scene) show(scene);
+  const P = { pFocus: 'focus', pShort: 'short', pLong: 'long', pRounds: 'rounds', pAuto: 'auto' }[id];
+  if (P) { const n = P === 'auto' ? v : Math.min(+t.max, Math.max(1, Math.round(+v) || 1)); if (P !== 'auto') t.value = n; set({ pomo: { ...settings.pomo, [P]: n } }); drawTimer(); }
+  if (id === 'notify') { if (v && 'Notification' in window && await Notification.requestPermission() !== 'granted') { t.checked = false; toast('Your browser is blocking notifications for this site.'); } set({ notify: t.checked }); }
+});
+
+/* ---------- looks, focus, full screen ---------- */
+function look() {
+  body.className = [...body.classList].filter(c => !/^(face|size|place)-/.test(c)).join(' ');
+  body.classList.add('face-' + settings.clockFace, 'size-' + settings.clockSize, 'place-' + settings.clockPlace);
+  document.documentElement.style.setProperty('--dim', settings.dim / 100);
+}
+function focus(on = !body.classList.contains('focus')) { body.classList.toggle('focus', on); $('focusBtn').setAttribute('aria-pressed', on); if (on) { close(); toast('Focus mode. Press Esc or F to leave.'); } wake(); }
+$('focusBtn').onclick = () => focus(); $('leaveFocus').onclick = () => focus(false);
+const fullOn = () => document.fullscreenElement || document.webkitFullscreenElement;
+function full() { const r = document.documentElement; if (fullOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else (r.requestFullscreen || r.webkitRequestFullscreen)?.call(r, { navigationUI: 'hide' })?.catch?.(() => toast('This browser did not allow full screen.')); }
+if (!document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen) $('fullBtn').hidden = true;
+$('fullBtn').onclick = full;
+for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => $('fullBtn').setAttribute('aria-pressed', !!fullOn()));
+// Buttons fade when nothing moves: quickly in focus mode, later while a timer runs.
+let idle; function wake() { body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => { if (!panel && (body.classList.contains('focus') || timer.state.running) && !body.classList.contains('kbd')) body.classList.add('idle'); }, body.classList.contains('focus') ? 3200 : 12000); }
+for (const n of ['pointermove', 'pointerdown', 'wheel', 'touchstart']) addEventListener(n, () => { body.classList.remove('kbd'); wake(); }, { passive: true });
+let lock = null; async function awake() { try { if (settings.awake && timer.state.running && !document.hidden) lock ||= await navigator.wakeLock?.request('screen').then(l => { l.addEventListener('release', () => { lock = null; }); return l; }); else if (lock) { await lock.release(); lock = null; } } catch { lock = null; } }
+
+addEventListener('keydown', e => {
+  wake(); if (e.key === 'Tab') body.classList.add('kbd');
+  if (e.key === 'Escape') { if (panel) close(); else if (body.classList.contains('focus')) focus(false); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if (e.key === ' ') { if (e.target.closest('button,a') && body.classList.contains('kbd')) return; e.preventDefault(); return e.repeat || go(); }
+  if (e.repeat) return;
+  const k = e.key.toLowerCase();
+  const act = { l: () => timer.lap(), r: () => timer.reset(), f: () => (e.shiftKey ? full() : focus()), n: nextScene, m: () => $('playBtn').click(), w: () => { const i = WEATHER.findIndex(x => x[0] === settings.weather), n = WEATHER[(i + 1) % WEATHER.length]; set({ weather: n[0] }); weather.set(n[0], settings.weatherAmount); toast(n[0] === 'none' ? 'Weather off' : n[1]); if (panel === 'scenes') redraw(); }, t: () => open('tasks'), s: () => open('scenes'), '?': () => open('settings') }[k];
+  if (act) { e.preventDefault(); act(); }
+});
+
+/* ---------- start ---------- */
+look(); drawTimer(); drawTask(); drawMusic(); wake(); if (timer.state.running) requestAnimationFrame(frame);
+weather.set(settings.weather, settings.weatherAmount);
+// Browsers only allow sound after a touch or a key, so saved rain starts with the first one.
+const saved = load('sounds', {}); if (Object.values(saved).some(Boolean)) addEventListener('pointerdown', () => Object.entries(load('sounds', {})).forEach(([k, v]) => v && setSound(k, v)), { once: true });
+(async () => {
+  const back = await spotify.finish(); if (back?.error) toast(back.error); if (back?.ok) { soundTab = 'spotify'; open('sound'); toast('Spotify is connected.'); }
+  const last = load('scene', null); if (last?.item && last.day === dayKey() && settings.newScene !== 'favorites' && fits(last.item)) show(last.item);
+  await loadLibrary(); if (panel) redraw();
+  if (!scene) show(firstScene());
+  await resolveCommons(library.scenes); if (panel === 'scenes') redraw();
+})();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
