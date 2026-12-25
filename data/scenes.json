@@ -1,0 +1,1227 @@
+{
+"queueStart": "2026-12-26",
+"categories": [
+{
+"id": "lofi",
+"name": "Lofi rooms",
+"accent": "#ffc98a"
+},
+{
+"id": "rain",
+"name": "Rainy windows",
+"accent": "#a9c8ff"
+},
+{
+"id": "pets",
+"name": "Sleepy cats & dogs",
+"accent": "#ffd0a6"
+},
+{
+"id": "cozy",
+"name": "Cabins & fireplaces",
+"accent": "#ffb37a"
+},
+{
+"id": "city",
+"name": "City nights",
+"accent": "#ffb3d1"
+},
+{
+"id": "water",
+"name": "Sea & rivers",
+"accent": "#a8e0e6"
+},
+{
+"id": "forest",
+"name": "Forest & fog",
+"accent": "#bfe0b8"
+},
+{
+"id": "sky",
+"name": "Clouds & sunsets",
+"accent": "#ffc2a3"
+},
+{
+"id": "stars",
+"name": "Stars & northern lights",
+"accent": "#b7f0cf"
+},
+{
+"id": "snow",
+"name": "Snow",
+"accent": "#dbe9ff"
+},
+{
+"id": "light",
+"name": "Quiet light",
+"accent": "#e6d5ff"
+}
+],
+"scenes": [
+{
+"id": "p297863",
+"src": "pixabay",
+"path": "2025/08/17/297863",
+"cat": "lofi",
+"name": "Reading by the lamp",
+"by": "TuneZoro",
+"len": 64
+},
+{
+"id": "p311602",
+"src": "pixabay",
+"path": "2025/10/23/311602",
+"cat": "lofi",
+"name": "Night train",
+"by": "TuneZoro",
+"len": 64
+},
+{
+"id": "p314688",
+"src": "pixabay",
+"path": "2025/11/08/314688",
+"cat": "lofi",
+"name": "Hill above the city",
+"by": "TuneZoro",
+"len": 64
+},
+{
+"id": "p330062",
+"src": "pixabay",
+"path": "2026/01/24/330062",
+"cat": "lofi",
+"name": "Laptop at twilight",
+"by": "TuneZoro",
+"len": 63
+},
+{
+"id": "p310025",
+"src": "pixabay",
+"path": "2025/10/15/310025",
+"cat": "lofi",
+"name": "Drawing through the night",
+"by": "TuneZoro",
+"len": 64
+},
+{
+"id": "p276498",
+"src": "pixabay",
+"path": "2025/05/03/276498",
+"cat": "lofi",
+"name": "Exam week",
+"by": "Earth_to_Infinity",
+"len": 52
+},
+{
+"id": "p297736",
+"src": "pixabay",
+"path": "2025/08/16/297736",
+"cat": "lofi",
+"name": "Greenhouse notes",
+"by": "TuneZoro",
+"len": 72
+},
+{
+"id": "p360380",
+"src": "pixabay",
+"path": "2026/06/23/360380",
+"cat": "lofi",
+"name": "Fireside nap",
+"by": "Orianty",
+"len": 22
+},
+{
+"id": "p270983",
+"src": "pixabay",
+"path": "2025/04/09/270983",
+"cat": "lofi",
+"name": "Cabin above the lake",
+"by": "MrBones03",
+"len": 5
+},
+{
+"id": "p379719",
+"src": "pixabay",
+"path": "2026/09/29/379719",
+"cat": "lofi",
+"name": "Study hour",
+"by": "Turning_Pages",
+"len": 8
+},
+{
+"id": "p363704",
+"src": "pixabay",
+"path": "2026/07/13/363704",
+"cat": "lofi",
+"name": "Writing under the moon",
+"by": "Turning_Pages",
+"len": 10,
+"tall": true
+},
+{
+"id": "p214500",
+"src": "pixabay",
+"path": "2024/05/30/214500",
+"cat": "lofi",
+"name": "Homework at dusk",
+"by": "Earth_to_Infinity",
+"len": 63,
+"q": 1
+},
+{
+"id": "p345955",
+"src": "pixabay",
+"path": "2026/04/12/345955",
+"cat": "lofi",
+"name": "Reading with the cats",
+"by": "TuneZoro",
+"len": 64,
+"q": 7
+},
+{
+"id": "p377388",
+"src": "pixabay",
+"path": "2026/09/19/377388",
+"cat": "lofi",
+"name": "Laptop and neon",
+"by": "Turning_Pages",
+"len": 8,
+"q": 12
+},
+{
+"id": "p248668",
+"src": "pixabay",
+"path": "2024/12/25/248668",
+"cat": "lofi",
+"name": "Pink living room",
+"by": "Pixabay artist",
+"len": 10,
+"q": 16
+},
+{
+"id": "p345710",
+"src": "pixabay",
+"path": "2026/04/10/345710",
+"cat": "lofi",
+"name": "Afternoon notes",
+"by": "sun4real",
+"len": 9,
+"q": 20
+},
+{
+"id": "p215407",
+"src": "pixabay",
+"path": "2024/06/05/215407",
+"cat": "lofi",
+"name": "The late lamp",
+"by": "Earth_to_Infinity",
+"len": 60,
+"q": 23
+},
+{
+"id": "p331618",
+"src": "pixabay",
+"path": "2026/02/01/331618",
+"cat": "rain",
+"name": "Rain at the lake cafe",
+"by": "camilatpb",
+"len": 6
+},
+{
+"id": "p319697",
+"src": "pixabay",
+"path": "2025/12/03/319697",
+"cat": "rain",
+"name": "Desk over the rainy valley",
+"by": "camilatpb",
+"len": 6
+},
+{
+"id": "p330218",
+"src": "pixabay",
+"path": "2026/01/25/330218",
+"cat": "rain",
+"name": "Writing at sunset",
+"by": "camilatpb",
+"len": 6
+},
+{
+"id": "p315076",
+"src": "pixabay",
+"path": "2025/11/10/315076",
+"cat": "rain",
+"name": "Cafe by the harbour",
+"by": "camilatpb",
+"len": 6
+},
+{
+"id": "p287273",
+"src": "pixabay",
+"path": "2025/06/22/287273",
+"cat": "rain",
+"name": "Bed, book and dog",
+"by": "yourillustration",
+"len": 9
+},
+{
+"id": "p229513",
+"src": "pixabay",
+"path": "2024/09/03/229513",
+"cat": "rain",
+"name": "Rain from the bed",
+"by": "yourillustration",
+"len": 9
+},
+{
+"id": "p337111",
+"src": "pixabay",
+"path": "2026/02/28/337111",
+"cat": "rain",
+"name": "Knight watching the rain",
+"by": "Forgotten-Hero-Records",
+"len": 5
+},
+{
+"id": "p377387",
+"src": "pixabay",
+"path": "2026/09/19/377387",
+"cat": "rain",
+"name": "Steam and neon",
+"by": "Turning_Pages",
+"len": 8
+},
+{
+"id": "p376431",
+"src": "pixabay",
+"path": "2026/09/15/376431",
+"cat": "rain",
+"name": "Balcony in the rain",
+"by": "Turning_Pages",
+"len": 8
+},
+{
+"id": "p363703",
+"src": "pixabay",
+"path": "2026/07/13/363703",
+"cat": "rain",
+"name": "Rain on the train window",
+"by": "Turning_Pages",
+"len": 10,
+"tall": true
+},
+{
+"id": "p376433",
+"src": "pixabay",
+"path": "2026/09/15/376433",
+"cat": "rain",
+"name": "Window seat",
+"by": "Turning_Pages",
+"len": 8,
+"tall": true
+},
+{
+"id": "p247657",
+"src": "pixabay",
+"path": "2024/12/19/247657",
+"cat": "rain",
+"name": "Corner table",
+"by": "Five_Art_AI",
+"len": 8,
+"tall": true
+},
+{
+"id": "p265906",
+"src": "pixabay",
+"path": "2025/03/19/265906",
+"cat": "rain",
+"name": "City room in the rain",
+"by": "Li_And",
+"len": 8,
+"q": 2
+},
+{
+"id": "p126997",
+"src": "pixabay",
+"path": "2022/08/07/126997-737419656",
+"cat": "rain",
+"name": "Umbrella through the glass",
+"by": "Joe_hackney",
+"len": 60,
+"q": 8
+},
+{
+"id": "p130876",
+"src": "pixabay",
+"path": "2022/09/11/130876-748595913",
+"cat": "rain",
+"name": "Foggy porch",
+"by": "Joe_hackney",
+"len": 60,
+"q": 13
+},
+{
+"id": "p360124",
+"src": "pixabay",
+"path": "2026/06/22/360124",
+"cat": "rain",
+"name": "The late bus",
+"by": "SilenceBoyV_4",
+"len": 8,
+"q": 17
+},
+{
+"id": "p376434",
+"src": "pixabay",
+"path": "2026/09/15/376434",
+"cat": "rain",
+"name": "Tea on the balcony",
+"by": "Turning_Pages",
+"len": 8,
+"tall": true,
+"q": 21
+},
+{
+"id": "p246241",
+"src": "pixabay",
+"path": "2024/12/11/246241",
+"cat": "pets",
+"name": "Cat on a rainy night",
+"by": "Earth_to_Infinity",
+"len": 75
+},
+{
+"id": "p270507",
+"src": "pixabay",
+"path": "2025/04/07/270507",
+"cat": "pets",
+"name": "Cat at sunset",
+"by": "Earth_to_Infinity",
+"len": 59
+},
+{
+"id": "p246242",
+"src": "pixabay",
+"path": "2024/12/11/246242",
+"cat": "pets",
+"name": "Cat by the fire",
+"by": "Earth_to_Infinity",
+"len": 58
+},
+{
+"id": "p345856",
+"src": "pixabay",
+"path": "2026/04/11/345856",
+"cat": "pets",
+"name": "Cat on the desk",
+"by": "TuneZoro",
+"len": 64
+},
+{
+"id": "p246243",
+"src": "pixabay",
+"path": "2024/12/11/246243",
+"cat": "pets",
+"name": "Cat watching the city",
+"by": "Earth_to_Infinity",
+"len": 76
+},
+{
+"id": "p312345",
+"src": "pixabay",
+"path": "2025/10/27/312345",
+"cat": "pets",
+"name": "Asleep on the books",
+"by": "TuneZoro",
+"len": 64
+},
+{
+"id": "p345838",
+"src": "pixabay",
+"path": "2026/04/11/345838",
+"cat": "pets",
+"name": "Dog beside the desk",
+"by": "TuneZoro",
+"len": 61
+},
+{
+"id": "p301247",
+"src": "pixabay",
+"path": "2025/09/02/301247",
+"cat": "pets",
+"name": "Cat on the train",
+"by": "Earth_to_Infinity",
+"len": 29
+},
+{
+"id": "p246984",
+"src": "pixabay",
+"path": "2024/12/16/246984",
+"cat": "cozy",
+"name": "Porch with a fire",
+"by": "DanielKapelrud",
+"len": 30
+},
+{
+"id": "p168104",
+"src": "pixabay",
+"path": "2023/06/20/168104-838533643",
+"cat": "cozy",
+"name": "Moonlit lake house",
+"by": "Shayea_Kim",
+"len": 60
+},
+{
+"id": "p185977",
+"src": "pixabay",
+"path": "2023/10/21/185977-876963300",
+"cat": "cozy",
+"name": "Autumn hearth",
+"by": "LofiPlace",
+"len": 10
+},
+{
+"id": "p214588",
+"src": "pixabay",
+"path": "2024/05/31/214588",
+"cat": "cozy",
+"name": "Castle library",
+"by": "Monk_Vadim",
+"len": 78
+},
+{
+"id": "p182592",
+"src": "pixabay",
+"path": "2023/09/27/182592-868916643",
+"cat": "cozy",
+"name": "Round window library",
+"by": "阿图赫",
+"len": 39
+},
+{
+"id": "p205921",
+"src": "pixabay",
+"path": "2024/03/28/205921",
+"cat": "cozy",
+"name": "Mountain bedroom",
+"by": "ryllium_4",
+"len": 20
+},
+{
+"id": "p248089",
+"src": "pixabay",
+"path": "2024/12/21/248089",
+"cat": "cozy",
+"name": "Cabin corner",
+"by": "Five_Art_AI",
+"len": 8,
+"tall": true
+},
+{
+"id": "p258729",
+"src": "pixabay",
+"path": "2025/02/17/258729",
+"cat": "cozy",
+"name": "Red room fireplace",
+"by": "DanielKapelrud",
+"len": 30,
+"q": 3
+},
+{
+"id": "p293932",
+"src": "pixabay",
+"path": "2025/07/28/293932",
+"cat": "cozy",
+"name": "Steam by the window",
+"by": "MarMarol",
+"len": 9,
+"q": 9
+},
+{
+"id": "p247096",
+"src": "pixabay",
+"path": "2024/12/17/247096",
+"cat": "cozy",
+"name": "Drawing room fire",
+"by": "DanielKapelrud",
+"len": 30,
+"q": 14
+},
+{
+"id": "p259519",
+"src": "pixabay",
+"path": "2025/02/20/259519",
+"cat": "cozy",
+"name": "Porch in spring",
+"by": "DanielKapelrud",
+"len": 30,
+"q": 18
+},
+{
+"id": "p167688",
+"src": "pixabay",
+"path": "2023/06/18/167688-837428971",
+"cat": "cozy",
+"name": "Garden windows",
+"by": "Shayea_Kim",
+"len": 60,
+"q": 22
+},
+{
+"id": "p201947",
+"src": "pixabay",
+"path": "2024/02/25/201947-916877801",
+"cat": "cozy",
+"name": "Empty cafe",
+"by": "Visual_Laurence",
+"len": 30,
+"q": 24
+},
+{
+"id": "p93480",
+"src": "pixabay",
+"path": "2021/10/27/93480-640562082",
+"cat": "cozy",
+"name": "Three candles",
+"by": "jrydertr",
+"len": 59,
+"q": 25
+},
+{
+"id": "p165599",
+"src": "pixabay",
+"path": "2023/06/03/165599-832964021",
+"cat": "cozy",
+"name": "Cafe in blossom",
+"by": "Shayea_Kim",
+"len": 60,
+"q": 26
+},
+{
+"id": "p288914",
+"src": "pixabay",
+"path": "2025/07/01/288914",
+"cat": "city",
+"name": "Foggy road cafe",
+"by": "Kuzu420",
+"len": 30
+},
+{
+"id": "p294606",
+"src": "pixabay",
+"path": "2025/07/31/294606",
+"cat": "city",
+"name": "Camper in the treetops",
+"by": "Natsu_444",
+"len": 24
+},
+{
+"id": "p311563",
+"src": "pixabay",
+"path": "2025/10/23/311563",
+"cat": "city",
+"name": "Umbrella street",
+"by": "TuneZoro",
+"len": 61
+},
+{
+"id": "p300904",
+"src": "pixabay",
+"path": "2025/08/31/300904",
+"cat": "city",
+"name": "Rainy corner",
+"by": "Silenceboyv2",
+"len": 8
+},
+{
+"id": "p203645",
+"src": "pixabay",
+"path": "2024/03/10/203645-921832577",
+"cat": "city",
+"name": "Cafe and the blue car",
+"by": "Visual_Laurence",
+"len": 30
+},
+{
+"id": "p247738",
+"src": "pixabay",
+"path": "2024/12/19/247738",
+"cat": "city",
+"name": "Neon street",
+"by": "TenDuck",
+"len": 10,
+"tall": true
+},
+{
+"id": "p377712",
+"src": "pixabay",
+"path": "2026/09/20/377712",
+"cat": "city",
+"name": "Lantern street",
+"by": "Turning_Pages",
+"len": 8,
+"tall": true
+},
+{
+"id": "p219912",
+"src": "pixabay",
+"path": "2024/07/07/219912",
+"cat": "city",
+"name": "Beach motel",
+"by": "Visual_Laurence",
+"len": 30,
+"q": 4
+},
+{
+"id": "p187387",
+"src": "pixabay",
+"path": "2023/11/01/187387-880363230",
+"cat": "forest",
+"name": "Camp by the lake",
+"by": "LofiPlace",
+"len": 20
+},
+{
+"id": "p185751",
+"src": "pixabay",
+"path": "2023/10/20/185751-876533030",
+"cat": "forest",
+"name": "Cabin in autumn rain",
+"by": "Shayea_Kim",
+"len": 60
+},
+{
+"id": "p298371",
+"src": "pixabay",
+"path": "2025/08/19/298371",
+"cat": "forest",
+"name": "Blue forest",
+"by": "Vogue0987",
+"len": 9,
+"tall": true
+},
+{
+"id": "p318294",
+"src": "pixabay",
+"path": "2025/11/27/318294",
+"cat": "forest",
+"name": "Bench by the lake",
+"by": "Silenceboyv_3",
+"len": 8,
+"q": 5
+},
+{
+"id": "p154219",
+"src": "pixabay",
+"path": "2023/03/11/154219-807166887",
+"cat": "forest",
+"name": "Mushroom village",
+"by": "Monk_Vadim",
+"len": 34,
+"q": 10
+},
+{
+"id": "p243342",
+"src": "pixabay",
+"path": "2024/11/26/243342",
+"cat": "snow",
+"name": "Coffee shop in the snow",
+"by": "DanielKapelrud",
+"len": 60
+},
+{
+"id": "p221679",
+"src": "pixabay",
+"path": "2024/07/17/221679",
+"cat": "snow",
+"name": "Watching the snow",
+"by": "Earth_to_Infinity",
+"len": 60
+},
+{
+"id": "p296693",
+"src": "pixabay",
+"path": "2025/08/11/296693",
+"cat": "snow",
+"name": "Guitar in the snow",
+"by": "Earth_to_Infinity",
+"len": 44
+},
+{
+"id": "p247183",
+"src": "pixabay",
+"path": "2024/12/17/247183",
+"cat": "snow",
+"name": "Christmas desk",
+"by": "Earth_to_Infinity",
+"len": 63
+},
+{
+"id": "p244362",
+"src": "pixabay",
+"path": "2024/12/02/244362",
+"cat": "snow",
+"name": "Snowy porch",
+"by": "DanielKapelrud",
+"len": 30,
+"q": 6
+},
+{
+"id": "p248092",
+"src": "pixabay",
+"path": "2024/12/21/248092",
+"cat": "snow",
+"name": "Retro winter room",
+"by": "Earth_to_Infinity",
+"len": 76,
+"q": 11
+},
+{
+"id": "p242924",
+"src": "pixabay",
+"path": "2024/11/23/242924",
+"cat": "snow",
+"name": "Coffee on a white street",
+"by": "DanielKapelrud",
+"len": 60,
+"q": 15
+},
+{
+"id": "p141924",
+"src": "pixabay",
+"path": "2022/12/07/141924-778907104",
+"cat": "snow",
+"name": "Blue winter window",
+"by": "Joe_hackney",
+"len": 80,
+"q": 19
+},
+{
+"id": "c9aadefcc",
+"src": "commons",
+"file": "Radevormwald - Raindrops on a window 10 (1) ies.webm",
+"cat": "rain",
+"name": "Raindrops, close up",
+"start": 4.0,
+"end": 120.0,
+"rate": 1.0
+},
+{
+"id": "cf3b8d008",
+"src": "commons",
+"file": "Radevormwald - Raindrops on a window 08 (1) ies.webm",
+"cat": "rain",
+"name": "Raindrops on the glass",
+"start": 4.0,
+"end": 120.0,
+"rate": 1.0
+},
+{
+"id": "c15863df6",
+"src": "commons",
+"file": "Radevormwald - Raindrops on a window 07 (1) ies.webm",
+"cat": "rain",
+"name": "Grey afternoon rain",
+"start": 4.0,
+"end": 115.0,
+"rate": 1.0
+},
+{
+"id": "c1fa0aafe",
+"src": "commons",
+"file": "Radevormwald - Raindrops on a window 11 (1) ies.webm",
+"cat": "rain",
+"name": "Rain over the fields",
+"start": 4.0,
+"end": 115.0,
+"rate": 1.0
+},
+{
+"id": "c0fe4f74c",
+"src": "commons",
+"file": "♥♥ Relaxing 3 Hour Video of a Waterfall on an Ocean Beach at Sunset.webm",
+"cat": "water",
+"name": "Hidden cove",
+"start": 60.0,
+"end": 1200.0,
+"rate": 1.0
+},
+{
+"id": "cd2495653",
+"src": "commons",
+"file": "♥♥ Very Relaxing 3 Hour Video of SMALL Waterfall.webm",
+"cat": "water",
+"name": "Small waterfall",
+"start": 60.0,
+"end": 1200.0,
+"rate": 1.0
+},
+{
+"id": "cbcd3986d",
+"src": "commons",
+"file": "Kaneyamanotaki Waterfall Movie.webm",
+"cat": "water",
+"name": "Twin waterfalls",
+"start": 1.0,
+"end": 29.0,
+"rate": 0.8
+},
+{
+"id": "c96369e12",
+"src": "commons",
+"file": "Tresaith Waterfall.ogv",
+"cat": "water",
+"name": "Waterfall by the sea",
+"start": 0.0,
+"end": 7.0,
+"rate": 0.8
+},
+{
+"id": "cf2d36f27",
+"src": "commons",
+"file": "Close up of lake.webm",
+"cat": "water",
+"name": "Lake ripples",
+"start": 1.0,
+"end": 11.0,
+"rate": 0.7
+},
+{
+"id": "c7b8a49e7",
+"src": "commons",
+"file": "Gulls on Sandbar.webm",
+"cat": "water",
+"name": "Still morning water",
+"start": 2.0,
+"end": 58.0,
+"rate": 0.9
+},
+{
+"id": "c40e99ee3",
+"src": "commons",
+"file": "Mouth of Mission Creek.webm",
+"cat": "water",
+"name": "Misty creek",
+"start": 4.0,
+"end": 58.0,
+"rate": 0.9
+},
+{
+"id": "c65fd2b32",
+"src": "commons",
+"file": "Waves crashing on rocks off Beach 4, Kalaloch Beach, Washington 01.webm",
+"cat": "water",
+"name": "Rocks at dusk",
+"start": 2.0,
+"end": 45.0,
+"rate": 0.8
+},
+{
+"id": "c863c008e",
+"src": "commons",
+"file": "Capillary waves from rain drops - Kanagawa - 2026 June 20.webm",
+"cat": "water",
+"name": "Rain on still water",
+"start": 2.0,
+"end": 41.0,
+"rate": 0.8
+},
+{
+"id": "c1ca0e1df",
+"src": "commons",
+"file": "Zeitraffer vom Sonnenuntergang über dem Meer (Juli 2024).webm",
+"cat": "water",
+"name": "Sunset over the sea",
+"start": 1.0,
+"end": 17.0,
+"rate": 0.6
+},
+{
+"id": "cdcb21069",
+"src": "commons",
+"file": "Time lapse of low clouds drifting across taiga of Russia.webm",
+"cat": "forest",
+"name": "Low clouds over the taiga",
+"start": 2.0,
+"end": 61.0,
+"rate": 0.8
+},
+{
+"id": "c5961b863",
+"src": "commons",
+"file": "TIME LAPSE KASAULI.webm",
+"cat": "forest",
+"name": "Hills above the clouds",
+"start": 1.0,
+"end": 21.0,
+"rate": 0.6
+},
+{
+"id": "ca9c5f800",
+"src": "commons",
+"file": "-TravelTuesday with My Public Lands (23825649569).webm",
+"cat": "forest",
+"name": "Fog in the valley",
+"start": 0.0,
+"end": 7.0,
+"rate": 0.5
+},
+{
+"id": "c6e8e7cdb",
+"src": "commons",
+"file": "♥♥ Relaxing Sunrise, Waterfall, and Birds at Grand Canyon of the Yellowstone (2 hours).webm",
+"cat": "forest",
+"name": "Canyon at sunrise",
+"start": 60.0,
+"end": 900.0,
+"rate": 1.0
+},
+{
+"id": "cc0dcd642",
+"src": "commons",
+"file": "Clouds at sunset (time lapse).webm",
+"cat": "sky",
+"name": "Pink clouds",
+"start": 1.0,
+"end": 29.0,
+"rate": 0.6
+},
+{
+"id": "c1068a5ae",
+"src": "commons",
+"file": "Clouds (time lapse).webm",
+"cat": "sky",
+"name": "Lilac sky",
+"start": 1.0,
+"end": 21.0,
+"rate": 0.6
+},
+{
+"id": "c4663c0f9",
+"src": "commons",
+"file": "Free HD stock video - time lapse clouds with sun rays.webm",
+"cat": "sky",
+"name": "Sun through the clouds",
+"start": 1.0,
+"end": 27.0,
+"rate": 0.6
+},
+{
+"id": "c6886c3d2",
+"src": "commons",
+"file": "Grand Canyon Clouds time lapse VP8.webm",
+"cat": "sky",
+"name": "Grand Canyon shadows",
+"start": 0.0,
+"end": 10.0,
+"rate": 0.5
+},
+{
+"id": "cf53eed81",
+"src": "commons",
+"file": "Lenticular cloud over Longs Peak, Colorado (time lapse).ogv",
+"cat": "sky",
+"name": "Cloud over the peak",
+"start": 1.0,
+"end": 28.0,
+"rate": 0.6
+},
+{
+"id": "cd1588889",
+"src": "commons",
+"file": "Time-lapse recording of a lenticular cloud.webm",
+"cat": "sky",
+"name": "The floating cloud",
+"start": 1.0,
+"end": 20.0,
+"rate": 0.6
+},
+{
+"id": "cc0db25f4",
+"src": "commons",
+"file": "Algonquin Sunset 2560.webm",
+"cat": "sky",
+"name": "Sunset over Algonquin",
+"start": 1.0,
+"end": 21.0,
+"rate": 0.6
+},
+{
+"id": "ce5f6c741",
+"src": "commons",
+"file": "Sunset tokyoarea-timelapse-2019-03-17.webm",
+"cat": "sky",
+"name": "Tokyo sunset",
+"start": 1.0,
+"end": 29.0,
+"rate": 0.6
+},
+{
+"id": "c32aa8d30",
+"src": "commons",
+"file": "Mount Fuji at sunset (timelapse).webm",
+"cat": "sky",
+"name": "Mount Fuji at dusk",
+"start": 1.0,
+"end": 40.0,
+"rate": 0.7
+},
+{
+"id": "ced6aa2ce",
+"src": "commons",
+"file": "2011-09-01 22-07-18-timelapse-nuages-nuit-salbert-47.659242-6.814088.ogv",
+"cat": "sky",
+"name": "Amber night clouds",
+"start": 0.0,
+"end": 10.0,
+"rate": 0.5
+},
+{
+"id": "c39816003",
+"src": "commons",
+"file": "Second Glow (video).webm",
+"cat": "sky",
+"name": "Second glow",
+"start": 1.0,
+"end": 18.0,
+"rate": 0.6
+},
+{
+"id": "c2bf5e3c3",
+"src": "commons",
+"file": "Silom Sunset Timelapse by Don Ramey Logan.webm",
+"cat": "city",
+"name": "Bangkok lights",
+"start": 60.0,
+"end": 285.0,
+"rate": 0.7
+},
+{
+"id": "c48cdb1b6",
+"src": "commons",
+"file": "Nordlys i Kjærfjorden.webm",
+"cat": "stars",
+"name": "Northern lights over the fjord",
+"start": 0.0,
+"end": 9.0,
+"rate": 0.5
+},
+{
+"id": "c8d000e80",
+"src": "commons",
+"file": "Aurora timelapse.ogv",
+"cat": "stars",
+"name": "Green fire",
+"start": 1.0,
+"end": 18.0,
+"rate": 0.5
+},
+{
+"id": "ce666d35a",
+"src": "commons",
+"file": "Aurora 2.webm",
+"cat": "stars",
+"name": "Red aurora",
+"start": 2.0,
+"end": 95.0,
+"rate": 0.6
+},
+{
+"id": "c4903e9af",
+"src": "commons",
+"file": "Aurora reflection October.webm",
+"cat": "stars",
+"name": "Aurora in the water",
+"start": 1.0,
+"end": 33.0,
+"rate": 0.5
+},
+{
+"id": "c94208f93",
+"src": "commons",
+"file": "Time lapse video of aurora australia.webm",
+"cat": "stars",
+"name": "Southern lights",
+"start": 1.0,
+"end": 21.0,
+"rate": 0.5
+},
+{
+"id": "cdc164469",
+"src": "commons",
+"file": "Foggy Aurora DSC03334.webm",
+"cat": "stars",
+"name": "Violet aurora in the fog",
+"start": 1.0,
+"end": 80.0,
+"rate": 0.6
+},
+{
+"id": "c031fbc73",
+"src": "commons",
+"file": "Air traffic in the Swiss night sky as seen from Oeschinensee Video by Giles Laurent.webm",
+"cat": "stars",
+"name": "Milky Way over the Alps",
+"start": 0.0,
+"end": 10.0,
+"rate": 0.5
+},
+{
+"id": "c25915eda",
+"src": "commons",
+"file": "The Milky Way over the Oasis of Mara (29954101654).webm",
+"cat": "stars",
+"name": "Milky Way over the oasis",
+"start": 0.0,
+"end": 7.0,
+"rate": 0.5
+},
+{
+"id": "c59f17d3f",
+"src": "commons",
+"file": "Snow falling in Charlton MA 2025-12-14.webm",
+"cat": "snow",
+"name": "Snow in the woods",
+"start": 1.0,
+"end": 14.0,
+"rate": 0.7
+},
+{
+"id": "c7cc90bc7",
+"src": "commons",
+"file": "Falling Powder overlies melt-water flowing down Hachey Creek in Myra-Bellevue Park, British Columbia.webm",
+"cat": "snow",
+"name": "Creek under the snow",
+"start": 1.0,
+"end": 14.0,
+"rate": 0.7
+},
+{
+"id": "xaurora",
+"src": "code",
+"shader": "aurora",
+"cat": "light",
+"name": "Aurora, painted by code"
+},
+{
+"id": "xsilk",
+"src": "code",
+"shader": "silk",
+"cat": "light",
+"name": "Slow silk"
+},
+{
+"id": "xglass",
+"src": "code",
+"shader": "glass",
+"cat": "light",
+"name": "Rain on glass, painted by code"
+},
+{
+"id": "xdusk",
+"src": "code",
+"shader": "dusk",
+"cat": "light",
+"name": "Plain dusk"
+}
+]
+}

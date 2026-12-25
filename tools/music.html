@@ -1,10 +1,11 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Music source check</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Music review sheet</title>
 <pre id="m" style="white-space:pre-wrap;font:11px monospace">loading</pre>
 <script type="module">
-const p=new URLSearchParams(location.search),q=p.get('q')||'ambient',m=document.getElementById('m');m.textContent='';
-const src={
- ccmixter:`https://ccmixter.org/api/query?f=json&tags=${encodeURIComponent(q.replace(/ /g,','))}&limit=8&sort=rank&reqtags=instrumental`,
- openverse:`https://api.openverse.org/v1/audio/?q=${encodeURIComponent(q)}&license=by,by-sa,cc0&category=music&page_size=8`,
- archive:`https://archive.org/advancedsearch.php?q=${encodeURIComponent(`mediatype:audio AND subject:(${q}) AND licenseurl:(*by/4.0* OR *by/3.0* OR *zero* OR *by-sa*)`)}&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&fl[]=downloads&sort[]=downloads+desc&rows=8&output=json`};
-for(const[k,u]of Object.entries(src))fetch(u).then(async r=>{const t=await r.text();m.textContent+=`\n== ${k} ${r.status}\n${t.slice(0,p.get('l')||1800)}\n`}).catch(e=>m.textContent+=`\n== ${k} FAILED ${e}\n`);
+// ?ia=archive.org query  | ?item=identifier,identifier  | ?c=commons search words (use ; between searches)
+const p=new URLSearchParams(location.search),m=document.getElementById('m');m.textContent='';const say=t=>m.textContent+=t+'\n';
+const j=async u=>(await fetch(u)).json();
+if(p.get('ia'))for(const q of p.get('ia').split(';')){try{const r=await j(`https://archive.org/advancedsearch.php?q=${encodeURIComponent('mediatype:audio AND '+q)}&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&fl[]=downloads&sort[]=downloads+desc&rows=${p.get('n')||20}&output=json`);say(`## ${q} ${r.response?.numFound??r.error}`);for(const d of r.response?.docs||[])say([d.identifier,d.title,d.creator,(d.licenseurl||'').replace(/https?:\/\/creativecommons.org\//,''),d.downloads].join(' | '))}catch(e){say(q+' '+e)}}
+if(p.get('item'))for(const id of p.get('item').split(',')){try{const r=await j('https://archive.org/metadata/'+id);say(`## ${id} | ${r.metadata.title} | ${r.metadata.creator} | ${r.metadata.licenseurl} | ${[].concat(r.metadata.subject||[]).join(',').slice(0,120)}`);say(r.files.filter(f=>/mp3/i.test(f.format)).map(f=>`${f.name} (${f.length})`).join(' ; ').slice(0,1500))}catch(e){say(id+' '+e)}}
+if(p.get('c'))for(const q of p.get('c').split(';')){try{const u=new URL('https://commons.wikimedia.org/w/api.php');for(const[k,v]of Object.entries({action:'query',format:'json',formatversion:2,origin:'*',generator:'search',gsrnamespace:6,gsrlimit:p.get('n')||25,gsrsearch:'filetype:audio '+q,prop:'videoinfo',viprop:'size|extmetadata|derivatives',viextmetadatafilter:'LicenseShortName|Artist'}))u.searchParams.set(k,v);const r=await j(u);say('## '+q);for(const g of r.query?.pages||[]){const v=g.videoinfo?.[0];if(!v||v.duration<70)continue;say([g.title.slice(5),Math.round(v.duration)+'s',v.extmetadata?.LicenseShortName?.value,(v.extmetadata?.Artist?.value||'').replace(/<[^>]+>/g,'').trim().slice(0,40),(v.derivatives||[]).filter(d=>/mpeg|mp3/.test(d.type+d.src)).length?'mp3':'-'].join(' | '))}}catch(e){say(q+' '+e)}}
+say('done');
 </script></html>
