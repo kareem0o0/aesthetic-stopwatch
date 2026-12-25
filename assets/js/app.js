@@ -1,11 +1,11 @@
-import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=e77f6da7';
-import { pick } from './pick.js?v=e77f6da7';
-import { createTimer, format } from './timer.js?v=e77f6da7';
-import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=e77f6da7';
-import { createStage } from './stage.js?v=e77f6da7';
-import { createWeather, WEATHER } from './weather.js?v=e77f6da7';
-import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=e77f6da7';
-import { createSpotify, createEmbed, embedUrl, redirectUri } from './spotify.js?v=e77f6da7';
+import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=3603b480';
+import { pick } from './pick.js?v=3603b480';
+import { createTimer, format } from './timer.js?v=3603b480';
+import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=3603b480';
+import { createStage } from './stage.js?v=3603b480';
+import { createWeather, WEATHER } from './weather.js?v=3603b480';
+import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=3603b480';
+import { createSpotify, createEmbed, embedUrl, redirectUri } from './spotify.js?v=3603b480';
 
 const $ = id => document.getElementById(id), body = document.body;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -65,9 +65,9 @@ function drawTimer() {
   shown = ''; drawClock(); drawToday();
 }
 function frame() { drawClock(); if (settings.decimals && timer.state.running && timer.state.mode === 'stopwatch' && !document.hidden) requestAnimationFrame(frame); }
-function beat() { timer.tick(); if (timer.state.running) { drawClock(); if (Date.now() - lastSave > 20000) { lastSave = Date.now(); timer.credit(); save('timer', timer.state); } } dayCheck(); }
+function beat() { timer.tick(); if (timer.state.running) { drawClock(); if (Date.now() - lastSave > 20000) { lastSave = Date.now(); timer.credit(); save('timer', timer.state); } } dayCheck(); shuffleTick(); }
 let lastSave = Date.now();
-try { new Worker('assets/js/tick.js?v=e77f6da7').onmessage = beat; } catch { setInterval(beat, 500); }
+try { new Worker('assets/js/tick.js?v=3603b480').onmessage = beat; } catch { setInterval(beat, 500); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { beat(); drawClock(); requestAnimationFrame(frame); awake(); } });
 addEventListener('pagehide', () => { if (timer.state.running) timer.credit(); save('timer', timer.state); });
 
@@ -118,16 +118,34 @@ const fits = s => !s.tall || portrait();
 const usable = () => library.scenes.filter(s => fits(s) && !hideScenes.has(s.id) && (s.src !== 'commons' || (s.sources && isSharp(s))));
 const pickFrom = a => a[Math.floor(Math.random() * a.length)];
 let scene = null, recent = [];
-async function show(s, keep = true) {
+async function show(s, keep = true, how) {
   if (!s) return;
   if (s.src === 'commons' && !s.sources) { await resolveCommons([s]); if (!s.sources) return stage.show({ src: 'commons' }); }
-  scene = s; recent = [s.id, ...recent].slice(0, 12);
-  if (keep) save('scene', { item: s, day: dayKey() });
+  if (!how) name(s, keep); // a shuffled one takes the name only when it is really on screen
+  else return stage.ease(s, () => name(s, keep));
+  return stage.show(s);
+}
+function name(s, keep) {
+  since = Date.now(); scene = s; recent = [s.id, ...recent].slice(0, 12);
+  if (keep) save('scene', { item: s, day: dayKey(), at: since });
   const cat = library.categories.find(c => c.id === s.cat); document.documentElement.style.setProperty('--accent', cat?.accent || '#ffc98a');
   const c = credit(s); $('sceneName').textContent = s.name; $('sceneBy').textContent = s.src === 'code' ? 'made here' : 'by ' + c.by;
   $('loveScene').setAttribute('aria-pressed', favScenes.has(s.id));
   document.querySelectorAll('.tile[data-id]').forEach(t => t.setAttribute('aria-current', t.dataset.id === s.id));
-  return stage.show(s);
+}
+// Shuffle: a new background every so often. Anything you pick by hand stays for a whole turn, and none comes back before all have had one.
+let since = Date.now(), easing = false;
+function shufflePool() {
+  const all = usable(), kinds = settings.shuffleKinds, favs = favScenes.all().filter(s => fits(s) && !hideScenes.has(s.id));
+  return settings.shuffleFrom === 'favorites' ? favs : settings.shuffleFrom === 'kinds' && kinds.length ? all.filter(s => kinds.includes(s.cat)) : all;
+}
+async function shuffleTick() {
+  if (!settings.shuffle || easing || document.hidden || !scene || Date.now() - since < settings.shuffleEvery * 60000) return;
+  const t = timer.state; if (settings.shuffleWait && t.mode === 'pomodoro' && t.running && t.phase === 'focus') return;
+  const pool = shufflePool().filter(s => s.id !== scene.id); if (!pool.length) return;
+  const seen = new Set([...load('shuffled', []), scene.id]); let left = pool.filter(s => !seen.has(s.id)); if (!left.length) { seen.clear(); seen.add(scene.id); left = pool; }
+  const next = pickFrom(left); easing = true; seen.add(next.id); save('shuffled', [...seen]);
+  try { if (await show(next, true, 'ease') === false) since = Math.max(since, Date.now() - settings.shuffleEvery * 60000 + 60000); } finally { easing = false; } // one that doesn't load: another in a minute
 }
 function nextScene() {
   const inCat = usable().filter(s => sceneCat === 'fav' ? favScenes.has(s.id) : sceneCat === 'all' || sceneCat === 'new' ? true : s.cat === sceneCat);
@@ -273,7 +291,7 @@ $('loveTrack').onclick = () => { const on = favTracks.toggle(track); $('loveTrac
 const heard = who => ({
   onfail: oops,
   onplay() { if (trouble) { trouble = ''; drawSpotNow(); } if (source !== 'spotify' || remote !== who()) { if (source === 'spotify') remote.pause(); else silence(); remote = who(); source = 'spotify'; save('source', who() === embed ? 'link' : 'account'); } hush(true); },
-  onstate(s) { if (remote === who()) { if (!s) leaveSpotify(true); else if (source === 'spotify') hush(s.playing); } drawMusic(); if (panel === 'sound' && soundTab === 'spotify') drawSpotNow(); },
+  onstate(s) { if (remote === who()) { if (!s) leaveSpotify(true); else if (source === 'spotify') hush(s.playing); } drawMusic(); if (panel === 'sound') soundTab === 'spotify' ? drawSpotNow() : drawAsk(); },
 });
 const spotify = createSpotify(heard(() => spotify)), embed = createEmbed({ host: $('embedDock'), ...heard(() => embed) });
 let remote = spotify; // whichever of the two played last
@@ -294,6 +312,7 @@ function leaveSpotify(silent) { if (source === 'spotify') { source = 'tracks'; s
 
 /* ---------- panels ---------- */
 let panel = null, opener = null, sceneCat = load('sceneCat', 'all'), sceneTab = 'scenes', soundTab = 'music';
+const shuffleNote = () => { const n = shufflePool().length; return settings.shuffleFrom === 'favorites' && n < 2 ? 'Add at least two favorites with the heart' : settings.shuffleFrom === 'kinds' && !settings.shuffleKinds.length ? 'None picked yet, so all of them take turns' : `${n} backgrounds take turns`; };
 const TITLE = { scenes: 'Backgrounds', sound: 'Sound', settings: 'Settings', tasks: 'Today' };
 function open(name, from, tab) {
   if (panel === name && !tab) return close();
@@ -340,7 +359,7 @@ const draw = {
 const TABS = [['music', 'Music', 'note'], ['nature', 'Nature sounds', 'drop'], ['spotify', 'Spotify', 'spot']], page = x => { el.innerHTML = tabset('stab', TABS, soundTab, x); };
     if (soundTab === 'nature') {
       const lv = load('sounds', {});
-      page(box('Mix your own', `<p>They play along with the music, or alone.</p>${SOUNDS.map(([id, n]) => `<div class="row"><span class="lab">${n}</span><input type="range" data-sound="${id}" min="0" max="100" value="${lv[id] || 0}" style="--v:${lv[id] || 0}%" aria-label="${n}"></div>`).join('')}<p style="margin-top:14px"><button class="btn plain" id="quietAll">Turn all off</button></p>`)); return;
+      page('<div id="soundAsk"></div>' + box('Mix your own', `<p>They play along with the site\u2019s music, or alone.</p>${SOUNDS.map(([id, n]) => `<div class="row"><span class="lab">${n}</span><input type="range" data-sound="${id}" min="0" max="100" value="${lv[id] || 0}" style="--v:${lv[id] || 0}%" aria-label="${n}"></div>`).join('')}<p style="margin-top:14px"><button class="btn plain" id="quietAll">Turn all off</button></p>`)); drawAsk(); return;
     }
     if (soundTab === 'spotify') { drawSpotify(page); return; }
     const list = tracksIn(settings.musicMood), isNew = t => library.fresh.has(t.id);
@@ -354,6 +373,7 @@ const TABS = [['music', 'Music', 'note'], ['nature', 'Nature sounds', 'drop'], [
     <h3>When time is up</h3>${row('chime', 'Sound', sel('chime', s.chime, [['bell', 'Soft bells'], ['bowl', 'Singing bowl'], ['wood', 'Wood taps'], ['none', 'No sound']]))}<div class="row"><span class="lab">Loudness</span>${slider('chimeVolume', s.chimeVolume, 'Bell loudness')}</div>${row('notify', 'Also send a notification', sw('notify', s.notify), 'When this tab is in the background')}
     <h3>Focus</h3>${row('autoFocus', 'Enter focus mode when I press Start', sw('autoFocus', s.autoFocus))}${row('awake', 'Keep the screen on while the timer runs', sw('awake', s.awake))}${row('pauseMusic', 'Pause the music when I pause the timer', sw('pauseMusic', s.pauseMusic), 'It comes back when you resume')}
     <h3>Background</h3>${row('newScene', 'Open with', sel('newScene', s.newScene, [['daily', 'Something new each day'], ['favorites', 'One of my favorites'], ['never', 'The last one I used']]))}
+    ${row('shuffle', 'Shuffle the backgrounds', sw('shuffle', s.shuffle), 'A new one fades in by itself')}${s.shuffle ? row('shuffleEvery', 'Change', sel('shuffleEvery', String(s.shuffleEvery), [5, 10, 15, 30, 60].map(n => [String(n), n === 60 ? 'Every hour' : `Every ${n} minutes`]))) + row('shuffleFrom', 'Choose from', sel('shuffleFrom', s.shuffleFrom, [['all', 'All backgrounds'], ['favorites', 'My favorites'], ['kinds', 'Kinds I pick']]), shuffleNote()) + (s.shuffleFrom === 'kinds' ? `<div class="chips" role="group" aria-label="Kinds to shuffle">${library.categories.filter(c => usable().some(x => x.cat === c.id)).map(c => `<button class="chip" data-kind="${esc(c.id)}" aria-pressed="${s.shuffleKinds.includes(c.id)}">${esc(c.name)}</button>`).join('')}</div>` : '') + row('shuffleWait', 'Wait for the break', sw('shuffleWait', s.shuffleWait), 'In Pomodoro, a study round keeps its picture') : ''}
     <div class="row"><span class="lab">Hidden backgrounds and tracks<small>${hideScenes.count() + hideTracks.count()} hidden</small></span><button class="btn plain" id="unhide">Bring back</button></div>
     <h3>Keys</h3><p>Space start or pause · L lap · R reset · F focus · Shift F or a double click full screen · N next background · M music · W weather · T today · Esc close</p>
     <p class="fine">Your times, lists and favorites stay in this browser. There are no accounts, ads or trackers. <a href="credits.html">Credits and privacy</a></p>`;
@@ -416,19 +436,31 @@ $('panelBody').addEventListener('click', async e => {
   if (d.lovet) { const t = [...library.tracks, ...favTracks.all()].find(x => x.id === d.lovet); b.setAttribute('aria-pressed', favTracks.toggle(t)); drawMusic(); if (settings.musicMood === 'fav') redraw(); }
   if (d.hidet) { hideTracks.add(d.hidet); queue = queue.filter(t => t.id !== d.hidet); if (track?.id === d.hidet && playing()) nextTrack(); redraw(); }
   if (b.id === 'quietAll') { SOUNDS.forEach(([k]) => setSound(k, 0)); save('sounds', {}); redraw(); }
+  if (d.kind) { const k = settings.shuffleKinds; set({ shuffleKinds: k.includes(d.kind) ? k.filter(x => x !== d.kind) : [...k, d.kind] }); redraw(); $('panelBody').querySelector(`[data-kind="${d.kind}"]`)?.focus(); }
   if (b.id === 'unhide') { hideScenes.clear(); hideTracks.clear(); redraw(); toast('Everything is back.'); }
   if (d.done) { const t = tasks[d.done]; t.done = !t.done; if (t.done) t.now = false; saveTasks(); redraw(); }
   if (d.now) { tasks.forEach((t, i) => { t.now = i === +d.now; }); tasks[d.now].done = false; saveTasks(); redraw(); }
   if (d.del) { tasks.splice(d.del, 1); saveTasks(); redraw(); }
   if (d.step) { const i = b.parentElement.querySelector('input'); i.value = Math.min(+i.max, Math.max(1, +i.value + +d.step)); i.dispatchEvent(new Event('change', { bubbles: true })); }
   if (d.spot) { toast('Starting Spotify…'); try { await spotify.play(d.spot); if (settings.loop) await spotify.loop(true); } catch (x) { oops(x.message); } }
+  if (b.id === 'toSound' && asked) { const { id, v } = asked; asked = null; remote.pause(); hush(false); putSound(id, v); redraw(); toast('Spotify is paused. Press play in the music bar to go back to it.'); }
   if (d.sp) { if (d.sp === 'again') { remote = spotify.connected ? spotify : embed; source = 'spotify'; again(); } else far(spotify[d.sp]()); }
   if (b.id === 'spotGo') try { b.disabled = true; await spotify.connect(); } catch (x) { b.disabled = false; oops(x.message); }
   if (b.id === 'spotOff') { trouble = ''; spotify.disconnect(); redraw(); toast('Spotify is disconnected and its details are gone from this browser.'); }
 });
+let asked = null;
+function putSound(id, v) { setSound(id, v); const s = load('sounds', {}); s[id] = v; save('sounds', s); }
+function drawAsk() {
+  const n = $('soundAsk'); if (!n) return; const on = source === 'spotify' && playing(); if (!on) asked = null;
+  n.innerHTML = !on ? '' : asked ? `<section class="box ask2" role="alert"><p>Spotify doesn\u2019t allow its songs to play together with other sounds, so it\u2019s one or the other here.</p><button class="btn" id="toSound">Switch to ${esc((SOUNDS.find(x => x[0] === asked.id)?.[1] || '').toLowerCase())}</button></section>` : '<p class="fine quiet">These stay quiet while Spotify plays.</p>';
+}
 $('panelBody').addEventListener('input', e => {
   const t = e.target, v = +t.value;
-  if (t.dataset.sound) { leaveSpotify(); setSound(t.dataset.sound, v); const s = load('sounds', {}); s[t.dataset.sound] = v; save('sounds', s); }
+  if (t.dataset.sound) {
+    // Spotify's rules bar mixing, so while it plays a nature sound only asks. Nothing else starts or stops.
+    if (v && source === 'spotify' && playing()) { asked = { id: t.dataset.sound, v }; const was = load('sounds', {})[asked.id] || 0; t.value = was; t.style.setProperty('--v', was + '%'); return drawAsk(); }
+    putSound(t.dataset.sound, v);
+  }
   if (t.id === 'mVol') { set({ musicVolume: v }); decks.forEach(loud); if (driftOn) driftLevel(v); }
   if (t.dataset.much) { sky({ ...settings.weather, [t.dataset.much]: v }); t.style.setProperty('--v', v + '%'); }
   if (t.id === 'dim') { set({ dim: v }); look(); }
@@ -437,6 +469,7 @@ $('panelBody').addEventListener('input', e => {
 $('panelBody').addEventListener('change', async e => {
   const t = e.target, id = t.id, v = t.type === 'checkbox' ? t.checked : t.value;
   if (['clockFace', 'clockSize', 'clockPlace', 'decimals', 'chime', 'autoFocus', 'awake', 'pauseMusic', 'newScene'].includes(id)) { set({ [id]: v }); look(); drawTimer(); awake(); requestAnimationFrame(frame); }
+  if (['shuffle', 'shuffleEvery', 'shuffleFrom', 'shuffleWait'].includes(id)) { set({ [id]: id === 'shuffleEvery' ? +v : v }); if (id === 'shuffle' && v) since = Date.now(); if (id !== 'shuffleWait') { redraw(); $(id)?.focus(); } }
   if (id === 'chime') chime(v, settings.chimeVolume);
   if (id === 'chimeVolume') { set({ chimeVolume: +v }); chime(settings.chime, +v); }
   const P = { pFocus: 'focus', pShort: 'short', pLong: 'long', pRounds: 'rounds', pAuto: 'auto' }[id];
@@ -483,10 +516,10 @@ sky(settings.weather);
 // Browsers only allow sound after a touch or a key, so saved rain starts with the first one.
 const saved = load('sounds', {}); if (Object.values(saved).some(Boolean)) addEventListener('pointerdown', () => Object.entries(load('sounds', {})).forEach(([k, v]) => v && setSound(k, v)), { once: true });
 (async () => {
-  try { spotify.use((await (await fetch('data/site.json?v=e77f6da7')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
+  try { spotify.use((await (await fetch('data/site.json?v=3603b480')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
   addEventListener('pageshow', e => { const b = e.persisted && spotify.unfinished(); if (b) { soundTab = 'spotify'; trouble = b.error; panel === 'sound' ? redraw() : open('sound'); } }); // the Back button from Spotify
   const back = await spotify.finish(); if (back?.error) { soundTab = 'spotify'; trouble = back.error; if (panel !== 'sound') open('sound'); else redraw(); } if (back?.ok) { trouble = ''; soundTab = 'spotify'; open('sound'); toast('Spotify is connected.'); }
-  const last = load('scene', null); if (last?.item && last.day === dayKey() && settings.newScene !== 'favorites' && fits(last.item)) show(last.item);
+  const last = load('scene', null); if (last?.item && last.day === dayKey() && settings.newScene !== 'favorites' && fits(last.item)) { show(last.item); if (last.at) { since = last.at; save('scene', last); } } // a refresh doesn't start the turn over
   await loadLibrary(); if (panel) redraw();
   // A scene taken off the list since (too soft for a big screen, or gone from its source) isn't kept.
   const listed = library.scenes.some(s => s.id === scene?.id) || favScenes.has(scene?.id) || library.scenes.length < 9;

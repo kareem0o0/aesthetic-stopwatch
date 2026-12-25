@@ -11,7 +11,7 @@ export function drop(name) { try { localStorage.removeItem(KEY + name); } catch 
 const defaults = {
   clockFace: 'soft', clockSize: 'm', clockPlace: 'middle', decimals: false, dim: 28,
   chime: 'bell', chimeVolume: 60, notify: false, awake: true, autoFocus: false,
-  newScene: 'daily', weather: {}, weatherMix: { snow: 50 },
+  newScene: 'daily', shuffle: false, shuffleEvery: 15, shuffleFrom: 'all', shuffleKinds: [], shuffleWait: true, weather: {}, weatherMix: { snow: 50 },
   pomo: { focus: 25, short: 5, long: 15, rounds: 4, auto: true }, countdown: 45,
   musicMood: 'all', musicVolume: 55, loop: false, pauseMusic: false,
 };

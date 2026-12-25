@@ -253,3 +253,5 @@ body:focus-within.kbd .chrome{opacity:1;pointer-events:auto}
 @media (prefers-reduced-transparency:reduce){:root{--panel:#1c1925;--glass:rgba(24,21,32,.86)}}
 
 .bad{border-color:#ffb4a2;background:rgba(255,140,110,.12)}.bad p{color:var(--milk);overflow-wrap:anywhere;margin:0}
+#stage.easing .layer{transition-duration:var(--turn)}
+.ask2{border-color:var(--accent)}.ask2 p{color:var(--milk);margin:0 0 12px}.fine.quiet{margin:0 0 12px}

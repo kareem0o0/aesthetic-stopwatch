@@ -3,7 +3,7 @@
 // 2. Connect Spotify: Spotify's own sign-in page, then back here (needs Premium). The app's Client ID is public
 //    and sits in data/site.json. While that is empty, visitors can use the ID of an app of their own.
 // There is no client secret: sign-in uses PKCE, and the tokens stay in this browser.
-import { load, save, drop } from './store.js?v=e77f6da7';
+import { load, save, drop } from './store.js?v=3603b480';
 const AUTH = 'https://accounts.spotify.com', API = 'https://api.spotify.com/v1';
 const SCOPES = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private';
 export const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, '');
@@ -18,7 +18,7 @@ function memory(name, get) {
   const now = s => s.at + (s.playing ? Date.now() - s.when : 0);
   const keep = () => { const s = get(); if (s && !s.old) save(name, { ...s, at: now(s) }); };
   setInterval(() => { if (get()?.playing) keep(); }, 2000); addEventListener('pagehide', keep);
-  const was = load(name, null); return { keep, was: was?.uri ? { ...was, playing: false, old: true } : null };
+  const was = load(name, null); return { keep, now, was: was?.uri ? { ...was, playing: false, old: true } : null };
 }
 const say = (text, more) => Object.assign(new Error(text), more);
 // Network trouble and ad blockers look the same to a page, so the message names both.
@@ -74,7 +74,8 @@ export function createSpotify({ onstate, onplay, onfail }) {
       for (const [k, m] of [['initialization_error', 'This browser cannot play Spotify inside a page. Chrome, Edge or Firefox on a computer can.'], ['authentication_error', 'Spotify did not accept the sign-in for its player. Disconnect Spotify, then connect again.'], ['account_error', 'Playing inside the page needs Spotify Premium on the account you signed in with.']]) p.addListener(k, () => { clearTimeout(t); device = null; no(say(m)); onfail?.(m); });
       p.addListener('playback_error', () => onfail?.('Spotify could not play this song. Try another one.'));
       p.addListener('autoplay_failed', () => onfail?.('Your browser held the sound back. Press play once more.'));
-      p.addListener('player_state_changed', s => { const c = s?.track_window?.current_track; last = c && { playing: !s.paused, at: s.position, when: Date.now(), uri: c.linked_from?.uri || c.uri, context: s.context?.uri || '', shuffle: !!s.shuffle, name: c.name, by: c.artists.map(a => a.name).join(', '), image: c.album.images?.[0]?.url, url: 'https://open.spotify.com/track/' + (c.linked_from?.id || c.id), loop: s.repeat_mode === 2 }; mem.keep(); if (last?.playing) onplay?.(); onstate?.(last); });
+      p.addListener('player_state_changed', s => { const c = s?.track_window?.current_track; if (!c) { if (last) { last = { ...last, at: mem.now(last), playing: false, old: true }; onstate?.(last); } return; } // moved to another device, say: the song stays here, one press away
+        last = { playing: !s.paused, at: s.position, when: Date.now(), uri: c.linked_from?.uri || c.uri, context: s.context?.uri || '', shuffle: !!s.shuffle, name: c.name, by: c.artists.map(a => a.name).join(', '), image: c.album.images?.[0]?.url, url: 'https://open.spotify.com/track/' + (c.linked_from?.id || c.id), loop: s.repeat_mode === 2 }; mem.keep(); if (last?.playing) onplay?.(); onstate?.(last); });
       p.connect();
     });
   }

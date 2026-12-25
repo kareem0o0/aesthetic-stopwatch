@@ -1,7 +1,7 @@
 // The moving background. Two layers take turns, so a loop or a change of scene is a slow
 // cross-fade and never a jump. Videos stop when the page is hidden.
-import { sceneSource, stills } from './library.js?v=e77f6da7';
-import { createShader } from './shaders.js?v=e77f6da7';
+import { sceneSource, stills } from './library.js?v=3603b480';
+import { createShader } from './shaders.js?v=3603b480';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -78,8 +78,25 @@ export function createStage(root, { onfail, onready, onstill }) {
     });
   }
 
-  async function show(scene) {
-    const my = ++token, before = current;
+  // Loads the next scene out of sight while this one goes on, then fades to it slowly. False when it didn't load or something else was chosen.
+  async function ease(scene, onturn) {
+    const my = token; let el;
+    if (scene.src !== 'code') {
+      if (!source(scene)) return false;
+      el = video(scene, true); const t0 = Date.now(); let seen = 0;
+      const ok = await new Promise(done => { const t = setInterval(() => {
+        const end = x => { clearInterval(t); done(x); };
+        if (my !== token || el.error) return end(false);
+        if (el.readyState >= 2) { seen ||= Date.now(); if (buffered(el, Math.min(scene.end || el.duration, el.duration)) || (el.readyState === 4 && Date.now() - seen > 20000)) return end(true); }
+        if (Date.now() - t0 > 120000) end(el.readyState === 4 && my === token);
+      }, 250); });
+      if (!ok) { el.removeAttribute('src'); el.load(); el.remove(); return false; }
+    }
+    onturn?.(); await show(scene, el || true); return true;
+  }
+  async function show(scene, eased) {
+    const my = ++token, before = current, slow = eased ? 3500 : 1700;
+    if (eased) { root.style.setProperty('--turn', '3.4s'); root.classList.add('easing'); setTimeout(() => root.classList.remove('easing'), 3600); }
     let pic = null;
     if (scene.src === 'code') {
       const el = createShader(scene.shader, still.matches);
@@ -89,8 +106,8 @@ export function createStage(root, { onfail, onready, onstill }) {
       current = { scene, el };
     } else {
       if (!source(scene)) return onfail?.(scene);
-      pic = cover(scene, my);
-      const el = video(scene, true), ok = await smooth(el, scene, my, pic);
+      const ready = eased instanceof Element; if (!ready) pic = cover(scene, my);
+      const el = ready ? eased : video(scene, true), ok = ready || await smooth(el, scene, my, pic);
       if (my !== token) { el.removeAttribute('src'); el.load(); el.remove(); drop(pic); return; }
       if (!ok) { el.remove(); drop(pic); if (el.error && sceneSource(scene, (skips[scene.id] || 0) + 1)) { skips[scene.id] = (skips[scene.id] || 0) + 1; return show(scene); } return onfail?.(scene); }
       clearInterval(timer);
@@ -99,7 +116,7 @@ export function createStage(root, { onfail, onready, onstill }) {
       current = { scene, el, twin: null };
       runLoop(scene, el, null, my); gather(el, my);
     }
-    if (before) { retire(before.el, 1700); if (before.twin) { before.twin.removeAttribute('src'); before.twin.load(); before.twin.remove(); } }
+    if (before) { retire(before.el, slow); if (before.twin) { before.twin.removeAttribute('src'); before.twin.load(); before.twin.remove(); } }
     for (const c of covers) drop(c, 1700);
     onready?.(scene);
   }
@@ -111,5 +128,5 @@ export function createStage(root, { onfail, onready, onstill }) {
   };
   document.addEventListener('visibilitychange', wake);
   still.addEventListener('change', wake);
-  return { show, get scene() { return current?.scene; }, get el() { return [...covers].at(-1) || current?.el; } };
+  return { show, ease, get scene() { return current?.scene; }, get el() { return [...covers].at(-1) || current?.el; } };
 }
