@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Loop review sheet</title>
+<style>body{margin:6px;font:12px system-ui;background:#111;color:#ddd}#g{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}video{width:100%;aspect-ratio:16/9;object-fit:contain;background:#333;display:block}</style>
+<div id="g" aria-hidden="true"></div>
+<script>
+const p=new URLSearchParams(location.search);
+for(const v of p.get('v').split(',')){const d=document.createElement('div'),x=document.createElement('video'),t=document.createElement('p');t.style.margin='2px 0 6px';
+x.muted=true;x.playsInline=true;x.preload='auto';x.src='https://cdn.pixabay.com/video/'+v+'_'+(p.get('s')||'tiny')+'.mp4#t='+(p.get('t')||1);
+t.textContent=v.split('/').pop();x.onloadeddata=()=>t.textContent+=` ${x.videoWidth}x${x.videoHeight} ${x.duration.toFixed(1)}s`;x.onerror=()=>t.textContent+=' FAILED '+(x.error?.code);d.append(x,t);document.getElementById('g').append(d)}
+</script></html>
