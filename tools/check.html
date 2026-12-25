@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Link check</title></head>
+<body><p id="n">Checking…</p><pre id="bad"></pre>
+<script type="module">
+// Opens the start of every scene and track, and names the ones that don't answer.
+import { library, loadLibrary, resolveCommons, sceneSource } from '../assets/js/library.js';
+const real = window.fetch; window.fetch = (u, o) => real(typeof u === 'string' && u.startsWith('data/') ? '../' + u : u, o);
+await loadLibrary(); await resolveCommons(library.scenes);
+const all = await real('../data/scenes.json').then(r => r.json()), items = [...library.tracks.map(t => ['audio', t.name + ' / ' + t.by, t.url]), ...[...library.scenes, ...all.scenes.filter(s => s.q && !library.scenes.some(x => x.id === s.id))].filter(s => s.src !== 'code').map(s => ['video', s.name, sceneSource(s, 'mid')])];
+const bad = []; let ok = 0, secs = 0;
+const one = ([kind, name, url]) => new Promise(done => { if (!url) { bad.push(name + ': no address'); return done(); } const m = document.createElement(kind); m.preload = 'metadata'; m.muted = true; const end = why => { clearTimeout(t); if (why) bad.push(`${kind} ${name}: ${why} ${url}`); else { ok++; if (kind === 'audio') secs += m.duration || 0; } m.removeAttribute('src'); m.load(); done(); }; const t = setTimeout(() => end('slow'), 20000); m.onloadedmetadata = () => end(); m.onerror = () => end('error ' + m.error?.code); m.src = url; });
+const line = [...items]; await Promise.all(Array.from({ length: 5 }, async () => { while (line.length) { await one(line.shift()); document.getElementById('n').textContent = `${ok} fine, ${bad.length} not, ${line.length} left`; document.getElementById('bad').textContent = bad.join('\n'); } }));
+document.getElementById('n').textContent = `Done: ${ok} fine, ${bad.length} not. ${Math.round(secs / 60)} minutes of music.`;
+</script></body></html>
