@@ -1,6 +1,7 @@
 // Snow, rain, petals, fireflies and dust over any background.
 // Move the pointer and they answer: snow blows aside and can be swept off the ledge,
 // rain parts as if you held an umbrella, petals swirl, fireflies come closer.
+import { load, save } from './store.js?v=5201039c';
 export const WEATHER = [['snow', 'Snow'], ['rain', 'Rain'], ['petals', 'Petals'], ['leaves', 'Leaves'], ['fireflies', 'Fireflies'], ['dust', 'Dust light']];
 
 export function createWeather(canvas) {
@@ -12,11 +13,19 @@ export function createWeather(canvas) {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const STEP = 8, ORDER = ['dust', 'fireflies', 'rain', 'leaves', 'petals', 'snow'];
 
+  // A new window size, like going in or out of full screen: everything in the air and the snow that
+  // has settled stretch along, nothing starts over.
+  const stretch = (from, n) => Float32Array.from({ length: n }, (_, i) => { const at = i / (n - 1) * (from.length - 1), a = Math.floor(at), b = Math.min(from.length - 1, a + 1); return from[a] + (from[b] - from[a]) * (at - a) || 0; });
   function fit() {
+    const w0 = w, h0 = h; if (!innerWidth || !innerHeight) return;
     k = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight;
     canvas.width = w * k; canvas.height = h * k; g.setTransform(k, 0, 0, k, 0, 0);
-    pile = new Float32Array(Math.ceil(w / STEP) + 2);
+    const n = Math.ceil(w / STEP) + 2; pile = pile.length > 1 ? stretch(pile, n) : new Float32Array(n);
+    if (w0) for (const kind in layers) for (const b of layers[kind]) { b.x *= w / w0; b.y *= h / h0; }
   }
+  // The settled snow is kept on this device, so it is still there after a reload.
+  let keptAt = 0;
+  function keepSnow() { keptAt = Date.now(); if (mix.snow) save('snow', Array.from(pile, x => Math.round(x * 10) / 10)); else save('snow', []); }
   const base = { snow: 340, rain: 280, petals: 60, leaves: 46, fireflies: 38, dust: 90 };
   // Several kinds together share the sky, so each one thins out a little.
   function count(kind) { const n = Object.keys(mix).length; return Math.round((base[kind] || 0) * (0.25 + mix[kind] / 66) * Math.min(1, Math.max(0.4, w / 1300)) * (kind === 'leaves' || kind === 'petals' ? 1 : thin) * (n > 1 ? 1.15 / Math.sqrt(n) : 1)); }
@@ -31,6 +40,7 @@ export function createWeather(canvas) {
     raf = requestAnimationFrame(frame);
     if (at - last < 15) return;
     const gap = Math.min(50, at - last), dt = gap / 16.7; if (at - last > 34) { if (++slow > 40 && thin > 0.35) { thin -= 0.15; slow = 0; fill(); } } last = at; time += gap / 1000;
+    if (mix.snow && Date.now() - keptAt > 5000) keepSnow();
     g.clearRect(0, 0, w, h);
     ptr.vx *= 0.9; ptr.vy *= 0.9; ptr.on = Math.max(0, ptr.on - 0.01 * dt);
     const breeze = Math.sin(time * 0.21) * 0.35 + Math.sin(time * 0.07 + 2) * 0.3;
@@ -109,7 +119,8 @@ export function createWeather(canvas) {
 
   addEventListener('pointermove', e => { if (ptr.x > -900) { ptr.vx = Math.max(-40, Math.min(40, e.clientX - ptr.x)); ptr.vy = Math.max(-40, Math.min(40, e.clientY - ptr.y)); } ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = 1.4; }, { passive: true });
   addEventListener('pointerdown', e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = 2; for (const kind in layers) if (kind !== 'rain') for (const b of layers[kind]) { const p = near(b, 230); if (p) { b.vx += p.dx * p.f * 6; b.vy += p.dy * p.f * 5; } } }, { passive: true });
-  addEventListener('resize', () => { if (on()) { fit(); fill(); } });
+  addEventListener('resize', () => { if (!w) return; fit(); fill(); if (on() && !raf) run(); });
+  addEventListener('pagehide', () => { if (w) keepSnow(); });
   document.addEventListener('visibilitychange', run);
   still.addEventListener('change', run);
   const on = () => Object.keys(mix).length > 0;
@@ -120,7 +131,7 @@ export function createWeather(canvas) {
   }
   return {
     // next is what to show and how much of each, like { snow: 50, leaves: 30 }.
-    set(next) { const before = Object.keys(mix).join(); mix = Object.fromEntries(Object.entries(next).filter(([kind]) => draw[kind])); if (!w) fit(); if (Object.keys(mix).join() !== before) { thin = 1; if (!mix.snow) pile.fill(0); } fill(); run(); },
+    set(next) { const before = Object.keys(mix).join(); mix = Object.fromEntries(Object.entries(next).filter(([kind]) => draw[kind])); if (!w) { const old = load('snow', []); if (mix.snow && old.length > 1) pile = old; fit(); } if (Object.keys(mix).join() !== before) { thin = 1; if (!mix.snow) { pile.fill(0); keepSnow(); } } fill(); run(); },
     blocked: () => still.matches,
   };
 }

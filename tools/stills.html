@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Stills</title></head><body><pre id="o">…</pre>
+<script type="module">
+// Checks that every background has a sharp still picture to show while its video loads.
+import { resolveCommons, stills, sizes } from '../assets/js/library.js';
+const { scenes } = await fetch('../data/scenes.json').then(r => r.json()); await resolveCommons(scenes);
+const size = u => new Promise(ok => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.onerror = () => ok(null); i.src = u; });
+const bad = []; let good = 0, n = 0; const list = scenes.filter(s => s.src !== 'code');
+await Promise.all(Array.from({ length: 6 }, async () => { while (list.length) { const s = list.pop(); let hit = null, tried = []; for (const u of stills(s)) { hit = await size(u); tried.push(u.split('/').pop().slice(0, 40) + ' ' + hit); if (hit) break; } n++; if (hit && hit[0] * hit[1] > 1.9e6) good++; else bad.push(`${s.id} ${s.name} ${tried.join(' | ')} video ${sizes(s).at(-1)?.w}`); document.getElementById('o').textContent = `${list.length ? '…' : 'Done:'} ${good} sharp of ${n}\n` + bad.join('\n'); } }));
+</script></body></html>

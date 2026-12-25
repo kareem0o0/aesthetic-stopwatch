@@ -11,14 +11,14 @@ export function drop(name) { try { localStorage.removeItem(KEY + name); } catch 
 const defaults = {
   clockFace: 'soft', clockSize: 'm', clockPlace: 'middle', decimals: false, dim: 28,
   chime: 'bell', chimeVolume: 60, notify: false, awake: true, autoFocus: false,
-  newScene: 'daily', quality: 'auto', weather: {}, weatherMix: { snow: 50 },
+  newScene: 'daily', weather: {}, weatherMix: { snow: 50 },
   pomo: { focus: 25, short: 5, long: 15, rounds: 4, auto: true }, countdown: 45,
   musicMood: 'all', musicVolume: 55, loop: false, pauseMusic: false,
 };
 export const settings = { ...defaults, ...load('settings', {}) };
 settings.pomo = { ...defaults.pomo, ...settings.pomo };
 if (typeof settings.weather === 'string') settings.weather = settings.weather === 'none' ? {} : { [settings.weather]: settings.weatherAmount || 50 }; // from before effects could mix
-if (['high', 'mid', 'low'].includes(settings.quality)) settings.quality = settings.quality === 'low' ? 'light' : 'auto';
+delete settings.quality; // there used to be a choice; pictures now always come at their largest
 export function set(patch) { Object.assign(settings, patch); save('settings', settings); }
 
 // Favorites keep the whole item, so one you love stays even after the daily list has moved on.

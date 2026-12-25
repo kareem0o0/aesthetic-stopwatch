@@ -1,11 +1,11 @@
-import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=43b140d4';
-import { pick } from './pick.js?v=43b140d4';
-import { createTimer, format } from './timer.js?v=43b140d4';
-import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=43b140d4';
-import { createStage } from './stage.js?v=43b140d4';
-import { createWeather, WEATHER } from './weather.js?v=43b140d4';
-import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=43b140d4';
-import { createSpotify, embedUrl, redirectUri } from './spotify.js?v=43b140d4';
+import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=5201039c';
+import { pick } from './pick.js?v=5201039c';
+import { createTimer, format } from './timer.js?v=5201039c';
+import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=5201039c';
+import { createStage } from './stage.js?v=5201039c';
+import { createWeather, WEATHER } from './weather.js?v=5201039c';
+import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=5201039c';
+import { createSpotify, embedUrl, redirectUri } from './spotify.js?v=5201039c';
 
 const $ = id => document.getElementById(id), body = document.body;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -67,14 +67,14 @@ function drawTimer() {
 function frame() { drawClock(); if (settings.decimals && timer.state.running && timer.state.mode === 'stopwatch' && !document.hidden) requestAnimationFrame(frame); }
 function beat() { timer.tick(); if (timer.state.running) { drawClock(); if (Date.now() - lastSave > 20000) { lastSave = Date.now(); timer.credit(); save('timer', timer.state); } } dayCheck(); }
 let lastSave = Date.now();
-try { new Worker('assets/js/tick.js?v=43b140d4').onmessage = beat; } catch { setInterval(beat, 500); }
+try { new Worker('assets/js/tick.js?v=5201039c').onmessage = beat; } catch { setInterval(beat, 500); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { beat(); drawClock(); requestAnimationFrame(frame); awake(); } });
 addEventListener('pagehide', () => { if (timer.state.running) timer.credit(); save('timer', timer.state); });
 
 // With the setting on, the music stops with the timer and returns with it, unless you worked the music yourself in between.
 let held = false;
 function musicFollows() {
-  if (!timer.state.running) { if (settings.pauseMusic && playing()) { pauseMusic(); held = true; } return; }
+  if (!timer.state.running) { if (settings.pauseMusic && playing()) { pauseMusic(); held = true; keep(); } return; }
   if (held && !playing()) source === 'spotify' ? spotify.toggle() : play();
   held = false;
 }
@@ -103,15 +103,14 @@ const saveTasks = () => { save('tasks', tasks); drawTask(); };
 
 /* ---------- backgrounds ---------- */
 const favScenes = favorites('scenes'), hideScenes = hidden('scenes');
-const quality = () => (settings.quality === 'auto' && navigator.connection?.saveData ? 'light' : settings.quality);
 let failures = 0;
 const stage = createStage($('stage'), {
-  quality,
   onfail(scene) { // a source is down or offline: try another, then fall back to one painted by code
     if (scene.src === 'code') return; // no graphics here either: the plain dark page is calm enough
     failures++; const rest = usable().filter(s => s.id !== scene.id);
     show(failures > 2 || !rest.length ? { id: 'xaurora', src: 'code', shader: 'aurora', cat: 'light', name: 'Aurora, painted by code' } : pickFrom(rest), false);
   },
+  onstill: snap,
   onready() { failures = 0; setTimeout(snap, 900); },
 });
 const portrait = () => innerHeight > innerWidth * 1.1;
@@ -151,7 +150,7 @@ async function dayCheck() { if (day === dayKey()) return; day = dayKey(); drawTo
 // The little print in the bar shows what is on screen now, taken from the moving picture itself.
 function snap() {
   const el = stage.el, c = $('shot'); if (!el || document.hidden || body.classList.contains('focus')) return;
-  const w = el.videoWidth || el.width, h = el.videoHeight || el.height; if (!w || !h) return;
+  const w = el.videoWidth || el.naturalWidth || el.width, h = el.videoHeight || el.naturalHeight || el.height; if (!w || !h) return;
   const g = c.getContext('2d'), k = Math.max(c.width / w, c.height / h);
   const take = () => { try { g.drawImage(el, (c.width - w * k) / 2, (c.height - h * k) / 2, w * k, h * k); } catch { /* not ready yet */ } };
   el.tagName === 'CANVAS' ? requestAnimationFrame(take) : take();
@@ -169,21 +168,57 @@ let track = null, queue = [], source = 'tracks', misses = 0;
 const DRIFT = { id: 'drift', name: 'Endless drift', by: 'Made up as it plays, works offline', mood: 'ambient', url: 'drift' };
 const tracksIn = mood => mood === 'fav' ? favTracks.all() : library.tracks.filter(t => (mood === 'all' || t.mood === mood) && !hideTracks.has(t.id));
 function refill() { queue = tracksIn(settings.musicMood).slice(); for (let i = queue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [queue[i], queue[j]] = [queue[j], queue[i]]; } queue = [...queue.filter(t => library.fresh.has(t.id)), ...queue.filter(t => !library.fresh.has(t.id))].filter(t => t.id !== track?.id); }
-let driftOn = false;
-const playing = () => source === 'spotify' ? !!spotify.state?.playing : driftOn || !player.paused;
-function play(t) {
-  held = false; leaveSpotify(); if (t) track = t; if (!track) { refill(); track = queue.shift() || DRIFT; }
-  if (track.url === 'drift') { player.pause(); audio(); startDrift(settings.musicVolume); driftOn = true; } else { stopDrift(); driftOn = false; if (player.src !== track.url) player.src = track.url; player.volume = (settings.musicVolume / 100) ** 1.5; player.play().catch(e => { if (e.name === 'NotAllowedError') toast('Press play once more to let the browser start the music.'); }); }
+let driftOn = false, wants = false, armed = null, loaded = '', from = 0;
+// The song and its place are kept every second or so, so a refresh carries on from there.
+let kept = 0;
+function keep() {
+  if (!track || source === 'spotify') return;
+  kept = Date.now(); save('song', { track, at: from || player.currentTime || 0, held });
+  try { sessionStorage.setItem('music-on', wants ? '1' : ''); } catch { /* private mode */ } // only this tab starts by itself, not a new one
+}
+function put(url, at = 0) {
+  loaded = url; from = at; player.src = url;
+  if (at) player.addEventListener('loadedmetadata', () => { if (loaded !== url || !from) return; if (at < player.duration - 2 || !isFinite(player.duration)) player.currentTime = at; from = 0; }, { once: true });
+}
+// Browsers can keep a page silent until it is touched. Then the song waits at its place for the first click or key.
+function arm() {
+  if (armed) return;
+  armed = e => { if (e.target.closest?.('#playBtn,#nextBtn,[data-play],[data-spot]') || e.key === 'm' || e.key === 'M') return; play(); };
+  for (const n of ['pointerup', 'keydown']) addEventListener(n, armed, true);
   drawMusic();
 }
-function pauseMusic() { if (source === 'spotify') spotify.pause(); player.pause(); stopDrift(); driftOn = false; drawMusic(); }
+function disarm() { if (!armed) return; for (const n of ['pointerup', 'keydown']) removeEventListener(n, armed, true); armed = null; }
+function bringBack() {
+  const last = load('song', null); if (!last?.track?.url) return;
+  track = last.track; held = !!last.held; let on = false; try { on = !!sessionStorage.getItem('music-on'); } catch { /* private mode */ }
+  if (track.url !== 'drift') { player.preload = 'auto'; put(track.url, last.at); }
+  if (!on) return drawMusic();
+  wants = true; if (track.url === 'drift') arm(); else play();
+}
+const playing = () => source === 'spotify' ? !!spotify.state?.playing : driftOn || !player.paused;
+function play(t) {
+  disarm(); held = false; wants = true; leaveSpotify(); if (t) track = t; if (!track) { refill(); track = queue.shift() || DRIFT; }
+  if (track.url === 'drift') { player.pause(); audio(); startDrift(settings.musicVolume); driftOn = true; wants = true; } else {
+    stopDrift(); driftOn = false; if (loaded !== track.url) put(track.url); player.volume = (settings.musicVolume / 100) ** 1.5;
+    player.play().catch(e => { if (e.name === 'NotAllowedError' && wants) arm(); });
+  }
+  keep(); drawMusic();
+}
+function pauseMusic() { wants = false; disarm(); if (source === 'spotify') spotify.pause(); player.pause(); stopDrift(); driftOn = false; keep(); drawMusic(); }
 function nextTrack() { if (source === 'spotify') return spotify.next(); if (!queue.length) refill(); play(queue.shift() || track || DRIFT); }
-player.loop = settings.loop; player.onended = nextTrack; player.onplay = player.onpause = () => drawMusic(); player.onplaying = () => { misses = 0; };
-player.onerror = () => { if (!player.src || track?.url === 'drift') return; if (++misses > 4) { misses = 0; toast('The music sources are not answering, so here is some made on the spot.'); return play(DRIFT); } nextTrack(); };
+player.loop = settings.loop; player.onended = nextTrack; player.onplay = () => { wants = true; drawMusic(); };
+player.onpause = () => { if (!player.ended && !driftOn && !leaving) { wants = false; keep(); } drawMusic(); };
+player.ontimeupdate = () => { if (!from && Date.now() - kept > 1000) keep(); };
+let leaving = false; addEventListener('pagehide', () => { leaving = true; keep(); }); addEventListener('pageshow', () => { leaving = false; });
+player.onplaying = () => { misses = 0; };
+player.onerror = () => {
+  if (!loaded || track?.url === 'drift') return; loaded = ''; from = 0;
+  if (!wants) return; // it was only waiting; pressing play tries again
+  if (++misses > 4) { misses = 0; toast('The music sources are not answering, so here is some made on the spot.'); return play(DRIFT); } nextTrack(); };
 function drawMusic() {
   const on = playing(), s = source === 'spotify' ? spotify.state : null, t = s || track;
   $('playBtn').innerHTML = icon(on ? 'pause' : 'play'); $('playBtn').setAttribute('aria-label', on ? 'Pause music' : 'Play music');
-  $('nowName').textContent = t ? t.name : 'Music'; $('nowBy').textContent = t ? (s ? s.by + ' · Spotify' : t.by) : 'Press play for something soft';
+  $('nowName').textContent = t ? t.name : 'Music'; $('nowBy').textContent = t ? (s ? s.by + ' · Spotify' : armed ? 'Click anywhere to carry on' : t.by) : 'Press play for something soft';
   $('loveTrack').style.visibility = !!s || !track || track.id === 'drift' ? 'hidden' : ''; $('loveTrack').setAttribute('aria-pressed', !!track && favTracks.has(track.id));
   $('loopBtn').setAttribute('aria-pressed', s ? !!s.loop : settings.loop);
   if ('mediaSession' in navigator && track && !s) { navigator.mediaSession.metadata = new MediaMetadata({ title: track.name, artist: track.by, album: 'Aesthetic Stopwatch' }); navigator.mediaSession.setActionHandler('nexttrack', nextTrack); }
@@ -199,7 +234,7 @@ $('loopBtn').onclick = async () => {
 $('loveTrack').onclick = () => { const on = favTracks.toggle(track); $('loveTrack').setAttribute('aria-pressed', on); toast(on ? 'Saved to your favorite tracks' : 'Removed from favorites'); if (panel === 'sound') redraw(); };
 
 /* Spotify's rules do not allow its music to be mixed with other sound, so the rest goes quiet while it plays. */
-const spotify = createSpotify({ onplay() { source = 'spotify'; player.pause(); stopDrift(); driftOn = false; hush(true); }, onstate(s) { if (!s) leaveSpotify(true); else hush(s.playing); drawMusic(); if (panel === 'sound' && soundTab === 'spotify') drawSpotNow(); } });
+const spotify = createSpotify({ onplay() { source = 'spotify'; disarm(); player.pause(); stopDrift(); driftOn = false; hush(true); }, onstate(s) { if (!s) leaveSpotify(true); else hush(s.playing); drawMusic(); if (panel === 'sound' && soundTab === 'spotify') drawSpotNow(); } });
 function leaveSpotify(silent) { if (source === 'spotify') { source = 'tracks'; if (!silent) spotify.pause(); hush(false); } }
 
 /* ---------- panels ---------- */
@@ -209,7 +244,7 @@ function open(name, from, tab) {
   if (panel === name && !tab) return close();
   panel = name; opener = from || document.activeElement;
   if (name === 'scenes') sceneTab = tab || 'scenes';
-  $('panelTitle').textContent = TITLE[name]; $('panel').classList.toggle('wide', name === 'scenes'); $('panel').hidden = false;
+  $('panelTitle').textContent = TITLE[name]; $('panel').classList.toggle('wide', name === 'scenes'); $('panel').classList.toggle('mid', name === 'sound'); $('panel').hidden = false;
   document.querySelectorAll('[data-panel][aria-expanded]').forEach(b => b.setAttribute('aria-expanded', b.dataset.panel === name));
   redraw(); $('panelBody').scrollTop = 0; $('panelBody').focus({ preventScroll: true });
 }
@@ -262,9 +297,9 @@ const TABS = [['music', 'Music', 'note'], ['nature', 'Nature sounds', 'drop'], [
     <h3>Pomodoro</h3>${row('pFocus', 'Focus minutes', num('pFocus', p.focus, 180))}${row('pShort', 'Short break', num('pShort', p.short, 60))}${row('pLong', 'Long break', num('pLong', p.long, 120))}${row('pRounds', 'Rounds before the long break', num('pRounds', p.rounds, 12))}${row('pAuto', 'Start the next part by itself', sw('pAuto', p.auto))}
     <h3>When time is up</h3>${row('chime', 'Sound', sel('chime', s.chime, [['bell', 'Soft bells'], ['bowl', 'Singing bowl'], ['wood', 'Wood taps'], ['none', 'No sound']]))}<div class="row"><span class="lab">Loudness</span>${slider('chimeVolume', s.chimeVolume, 'Bell loudness')}</div>${row('notify', 'Also send a notification', sw('notify', s.notify), 'When this tab is in the background')}
     <h3>Focus</h3>${row('autoFocus', 'Enter focus mode when I press Start', sw('autoFocus', s.autoFocus))}${row('awake', 'Keep the screen on while the timer runs', sw('awake', s.awake))}${row('pauseMusic', 'Pause the music when I pause the timer', sw('pauseMusic', s.pauseMusic), 'It comes back when you resume')}
-    <h3>Background</h3>${row('newScene', 'Open with', sel('newScene', s.newScene, [['daily', 'Something new each day'], ['favorites', 'One of my favorites'], ['never', 'The last one I used']]))}${row('quality', 'Picture quality', sel('quality', s.quality, [['auto', 'Sharp for my screen'], ['best', 'Largest there is'], ['light', 'Full HD, lighter']]), 'Lighter saves data and battery')}
+    <h3>Background</h3>${row('newScene', 'Open with', sel('newScene', s.newScene, [['daily', 'Something new each day'], ['favorites', 'One of my favorites'], ['never', 'The last one I used']]))}
     <div class="row"><span class="lab">Hidden backgrounds and tracks<small>${hideScenes.count() + hideTracks.count()} hidden</small></span><button class="btn plain" id="unhide">Bring back</button></div>
-    <h3>Keys</h3><p>Space start or pause · L lap · R reset · F focus · Shift F full screen · N next background · M music · W weather · T today · Esc close</p>
+    <h3>Keys</h3><p>Space start or pause · L lap · R reset · F focus · Shift F or a double click full screen · N next background · M music · W weather · T today · Esc close</p>
     <p class="fine">Your times, lists and favorites stay in this browser. There are no accounts, ads or trackers. <a href="credits.html">Credits and privacy</a></p>`;
   },
   tasks(el) {
@@ -338,10 +373,9 @@ $('panelBody').addEventListener('input', e => {
 });
 $('panelBody').addEventListener('change', async e => {
   const t = e.target, id = t.id, v = t.type === 'checkbox' ? t.checked : t.value;
-  if (['clockFace', 'clockSize', 'clockPlace', 'decimals', 'chime', 'autoFocus', 'awake', 'pauseMusic', 'newScene', 'quality'].includes(id)) { set({ [id]: v }); look(); drawTimer(); awake(); requestAnimationFrame(frame); }
+  if (['clockFace', 'clockSize', 'clockPlace', 'decimals', 'chime', 'autoFocus', 'awake', 'pauseMusic', 'newScene'].includes(id)) { set({ [id]: v }); look(); drawTimer(); awake(); requestAnimationFrame(frame); }
   if (id === 'chime') chime(v, settings.chimeVolume);
   if (id === 'chimeVolume') { set({ chimeVolume: +v }); chime(settings.chime, +v); }
-  if (id === 'quality' && scene) show(scene);
   const P = { pFocus: 'focus', pShort: 'short', pLong: 'long', pRounds: 'rounds', pAuto: 'auto' }[id];
   if (P) { const n = P === 'auto' ? v : Math.min(+t.max, Math.max(1, Math.round(+v) || 1)); if (P !== 'auto') t.value = n; set({ pomo: { ...settings.pomo, [P]: n } }); drawTimer(); }
   if (id === 'notify') { if (v && 'Notification' in window && await Notification.requestPermission() !== 'granted') { t.checked = false; toast('Your browser is blocking notifications for this site.'); } set({ notify: t.checked }); }
@@ -359,6 +393,10 @@ const fullOn = () => document.fullscreenElement || document.webkitFullscreenElem
 function full() { const r = document.documentElement; if (fullOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else (r.requestFullscreen || r.webkitRequestFullscreen)?.call(r, { navigationUI: 'hide' })?.catch?.(() => toast('This browser did not allow full screen.')); }
 if (!document.documentElement.requestFullscreen && !document.documentElement.webkitRequestFullscreen) $('fullBtn').hidden = true;
 $('fullBtn').onclick = full;
+// Two quick clicks on the picture do the same. Buttons, panels and boxes are left alone.
+const bare = e => !e.target.closest('button,a,input,label,textarea,.panel,.picks,.bar,.print,.modes,.controls,.extra,.laps,.toast');
+document.addEventListener('dblclick', e => { if (bare(e) && !$('fullBtn').hidden) full(); });
+document.addEventListener('mousedown', e => { if (e.detail > 1 && bare(e)) e.preventDefault(); }); // no text gets selected
 for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => $('fullBtn').setAttribute('aria-pressed', !!fullOn()));
 // Buttons fade when nothing moves: quickly in focus mode, later while a timer runs.
 let idle; function wake() { body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => { if (!panel && (body.classList.contains('focus') || timer.state.running) && !body.classList.contains('kbd')) body.classList.add('idle'); }, body.classList.contains('focus') ? 3200 : 12000); }
@@ -377,12 +415,12 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- start ---------- */
-look(); drawTimer(); drawTask(); drawMusic(); wake(); if (timer.state.running) requestAnimationFrame(frame);
+look(); drawTimer(); drawTask(); drawMusic(); bringBack(); wake(); if (timer.state.running) requestAnimationFrame(frame);
 sky(settings.weather);
 // Browsers only allow sound after a touch or a key, so saved rain starts with the first one.
 const saved = load('sounds', {}); if (Object.values(saved).some(Boolean)) addEventListener('pointerdown', () => Object.entries(load('sounds', {})).forEach(([k, v]) => v && setSound(k, v)), { once: true });
 (async () => {
-  try { spotify.use((await (await fetch('data/site.json?v=43b140d4')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
+  try { spotify.use((await (await fetch('data/site.json?v=5201039c')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
   const back = await spotify.finish(); if (back?.error) toast(back.error); if (back?.ok) { soundTab = 'spotify'; open('sound'); toast('Spotify is connected.'); }
   const last = load('scene', null); if (last?.item && last.day === dayKey() && settings.newScene !== 'favorites' && fits(last.item)) show(last.item);
   await loadLibrary(); if (panel) redraw();

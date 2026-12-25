@@ -3,7 +3,7 @@
 // 2. Connect Spotify: Spotify's own sign-in page, then back here (needs Premium). The app's Client ID is public
 //    and sits in data/site.json. While that is empty, visitors can use the ID of an app of their own.
 // There is no client secret: sign-in uses PKCE, and the tokens stay in this browser.
-import { load, save, drop } from './store.js?v=43b140d4';
+import { load, save, drop } from './store.js?v=5201039c';
 const AUTH = 'https://accounts.spotify.com', API = 'https://api.spotify.com/v1';
 const SCOPES = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private';
 export const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, '');

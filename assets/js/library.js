@@ -1,6 +1,6 @@
 // Where the scenes and the music come from: the hand-picked list in this repo,
 // one queued loop released each day, and whatever the daily job has gathered.
-import { load, save, dayKey } from './store.js?v=43b140d4';
+import { load, save, dayKey } from './store.js?v=5201039c';
 
 export const SERVICE = 'https://aesthetic-stopwatch.pages.dev/api/catalog';
 const plain = html => { const d = new DOMParser().parseFromString(html || '', 'text/html'); return d.body.textContent.replace(/\s+/g, ' ').trim(); };
@@ -9,7 +9,7 @@ const get = async (url, ms = 9000) => { const r = await fetch(url, { signal: Abo
 export const library = { categories: [], scenes: [], tracks: [], updated: null, fresh: new Set() };
 
 export async function loadLibrary() {
-  const [own, music, daily] = await Promise.allSettled([get('data/scenes.json?v=43b140d4'), get('data/tracks.json?v=43b140d4'), get(SERVICE)]);
+  const [own, music, daily] = await Promise.allSettled([get('data/scenes.json?v=5201039c'), get('data/tracks.json?v=5201039c'), get(SERVICE)]);
   if (daily.status === 'fulfilled' && daily.value.updated) save('daily', daily.value);
   const day = daily.status === 'fulfilled' && daily.value.updated ? daily.value : load('daily', { scenes: [], tracks: [] });
   const base = own.status === 'fulfilled' ? own.value : { categories: [], scenes: [{ id: 'xsilk', src: 'code', shader: 'silk', cat: 'light', name: 'Slow silk' }] };
@@ -67,14 +67,22 @@ export function sizes(s) {
 const FULL_HD = 1920 * 1080 * 0.97;
 export const isSharp = s => s.src === 'code' || sizes(s).some(x => x.w * x.h >= FULL_HD);
 
-// The background fills the screen, so pick a file with more pixels than the screen has, never fewer if a
-// bigger one exists, and never under full HD. "best" takes the largest there is, "light" stays at full HD.
-export function sceneSource(s, quality = 'auto', screen = { w: innerWidth * (devicePixelRatio || 1), h: innerHeight * (devicePixelRatio || 1) }, skip = 0) {
-  const list = sizes(s).filter((x, _, all) => x.w * x.h >= FULL_HD || x === all.at(-1)); if (!list.length) return null;
-  const covers = x => Math.min(x.w / screen.w, x.h / screen.h) >= 1.15;
-  let i = quality === 'best' ? list.length - 1 : quality === 'light' ? 0 : list.findIndex(covers); if (i < 0) i = list.length - 1;
-  return list[Math.max(0, i - skip)].url;
+// Always the largest file there is. "skip" is only for a device that can't open that one at all:
+// it goes to the next size down, and never under full HD.
+export function sceneSource(s, skip = 0) {
+  const list = sizes(s).filter((x, _, all) => x.w * x.h >= FULL_HD || x === all.at(-1)).reverse();
+  return list[skip]?.url || null;
 }
+// A sharp still of the scene, there in a moment while the big video loads. The smallest one that covers
+// the screen comes first, then the others in case it is missing.
+export function stills(s, screen = { w: innerWidth * (devicePixelRatio || 1), h: innerHeight * (devicePixelRatio || 1) }) {
+  const top = sizes(s).at(-1); if (!top) return [];
+  const list = s.src === 'pixabay' ? sizes(s).map(x => ({ ...x, url: x.url.replace(/mp4$/, 'jpg') }))
+    : /\/\d+px-/.test(s.poster || '') ? [1920, 3840].filter(w => w <= top.w).map(w => ({ url: s.poster.replace(/\/\d+px-/, `/${w}px-`), w, h: w * top.h / top.w })) : [];
+  const first = list.find(x => x.w >= screen.w && x.h >= screen.h) || list.at(-1);
+  return first ? [first, ...list.filter(x => x !== first).reverse()].map(x => x.url) : [];
+}
+// Only for the small moving tiles in the panel.
 export const smallSource = s => s.src === 'pixabay' ? `https://cdn.pixabay.com/video/${s.path}_tiny.mp4` : sizes(s)[0]?.url;
 export function credit(s) {
   if (s.src === 'pixabay') return { by: s.by, licence: 'Pixabay licence', page: `https://pixabay.com/videos/id-${s.id.slice(1)}/`, licenceUrl: 'https://pixabay.com/service/license-summary/', site: 'Pixabay' };
