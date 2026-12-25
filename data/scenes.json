@@ -366,7 +366,7 @@
 1080
 ]
 },
-"q": 20
+"q": 18
 },
 {
 "id": "p215407",
@@ -386,7 +386,7 @@
 1440
 ]
 },
-"q": 22
+"q": 20
 },
 {
 "id": "p229513",
@@ -403,25 +403,6 @@
 ],
 "medium": [
 2568,
-1440
-]
-}
-},
-{
-"id": "p377387",
-"src": "pixabay",
-"path": "2026/09/19/377387",
-"cat": "rain",
-"name": "Steam and neon",
-"by": "Turning_Pages",
-"len": 8,
-"sizes": {
-"large": [
-3840,
-2160
-],
-"medium": [
-2560,
 1440
 ]
 }
@@ -526,26 +507,6 @@
 "q": 8
 },
 {
-"id": "p360124",
-"src": "pixabay",
-"path": "2026/06/22/360124",
-"cat": "rain",
-"name": "The late bus",
-"by": "SilenceBoyV_4",
-"len": 8,
-"sizes": {
-"large": [
-2906,
-2160
-],
-"medium": [
-1936,
-1440
-]
-},
-"q": 13
-},
-{
 "id": "p376434",
 "src": "pixabay",
 "path": "2026/09/15/376434",
@@ -564,7 +525,7 @@
 ]
 },
 "tall": true,
-"q": 17
+"q": 13
 },
 {
 "id": "p246241",
@@ -926,7 +887,7 @@
 720
 ]
 },
-"q": 18
+"q": 17
 },
 {
 "id": "p201947",
@@ -946,7 +907,7 @@
 1440
 ]
 },
-"q": 21
+"q": 19
 },
 {
 "id": "p93480",
@@ -966,7 +927,7 @@
 1440
 ]
 },
-"q": 23
+"q": 21
 },
 {
 "id": "p294606",
@@ -999,25 +960,6 @@
 "medium": [
 1920,
 1080
-]
-}
-},
-{
-"id": "p300904",
-"src": "pixabay",
-"path": "2025/08/31/300904",
-"cat": "city",
-"name": "Rainy corner",
-"by": "Silenceboyv2",
-"len": 8,
-"sizes": {
-"large": [
-3840,
-2160
-],
-"medium": [
-2560,
-1440
 ]
 }
 },
@@ -1295,26 +1237,6 @@
 "q": 6
 },
 {
-"id": "p248092",
-"src": "pixabay",
-"path": "2024/12/21/248092",
-"cat": "snow",
-"name": "Retro winter room",
-"by": "Earth_to_Infinity",
-"len": 76,
-"sizes": {
-"large": [
-3840,
-2160
-],
-"medium": [
-2560,
-1440
-]
-},
-"q": 11
-},
-{
 "id": "p242924",
 "src": "pixabay",
 "path": "2024/11/23/242924",
@@ -1332,7 +1254,7 @@
 1080
 ]
 },
-"q": 15
+"q": 11
 },
 {
 "id": "p141924",
@@ -1352,7 +1274,7 @@
 720
 ]
 },
-"q": 19
+"q": 15
 },
 {
 "id": "c9aadefcc",
@@ -1405,16 +1327,6 @@
 "rate": 1.0
 },
 {
-"id": "cd2495653",
-"src": "commons",
-"file": "♥♥ Very Relaxing 3 Hour Video of SMALL Waterfall.webm",
-"cat": "water",
-"name": "Small waterfall",
-"start": 60.0,
-"end": 1200.0,
-"rate": 1.0
-},
-{
 "id": "cbcd3986d",
 "src": "commons",
 "file": "Kaneyamanotaki Waterfall Movie.webm",
@@ -1423,26 +1335,6 @@
 "start": 1.0,
 "end": 29.0,
 "rate": 0.8
-},
-{
-"id": "c96369e12",
-"src": "commons",
-"file": "Tresaith Waterfall.ogv",
-"cat": "water",
-"name": "Waterfall by the sea",
-"start": 0.0,
-"end": 7.0,
-"rate": 0.8
-},
-{
-"id": "cf2d36f27",
-"src": "commons",
-"file": "Close up of lake.webm",
-"cat": "water",
-"name": "Lake ripples",
-"start": 1.0,
-"end": 11.0,
-"rate": 0.7
 },
 {
 "id": "c7b8a49e7",
@@ -1475,26 +1367,6 @@
 "rate": 0.8
 },
 {
-"id": "c863c008e",
-"src": "commons",
-"file": "Capillary waves from rain drops - Kanagawa - 2026 June 20.webm",
-"cat": "water",
-"name": "Rain on still water",
-"start": 2.0,
-"end": 41.0,
-"rate": 0.8
-},
-{
-"id": "c1ca0e1df",
-"src": "commons",
-"file": "Zeitraffer vom Sonnenuntergang über dem Meer (Juli 2024).webm",
-"cat": "water",
-"name": "Sunset over the sea",
-"start": 1.0,
-"end": 17.0,
-"rate": 0.6
-},
-{
 "id": "cdcb21069",
 "src": "commons",
 "file": "Time lapse of low clouds drifting across taiga of Russia.webm",
@@ -1523,16 +1395,6 @@
 "start": 0.0,
 "end": 7.0,
 "rate": 0.5
-},
-{
-"id": "c6e8e7cdb",
-"src": "commons",
-"file": "♥♥ Relaxing Sunrise, Waterfall, and Birds at Grand Canyon of the Yellowstone (2 hours).webm",
-"cat": "forest",
-"name": "Canyon at sunrise",
-"start": 60.0,
-"end": 900.0,
-"rate": 1.0
 },
 {
 "id": "cc0dcd642",
@@ -1585,16 +1447,6 @@
 "rate": 0.6
 },
 {
-"id": "cd1588889",
-"src": "commons",
-"file": "Time-lapse recording of a lenticular cloud.webm",
-"cat": "sky",
-"name": "The floating cloud",
-"start": 1.0,
-"end": 20.0,
-"rate": 0.6
-},
-{
 "id": "cc0db25f4",
 "src": "commons",
 "file": "Algonquin Sunset 2560.webm",
@@ -1613,26 +1465,6 @@
 "start": 1.0,
 "end": 29.0,
 "rate": 0.6
-},
-{
-"id": "c32aa8d30",
-"src": "commons",
-"file": "Mount Fuji at sunset (timelapse).webm",
-"cat": "sky",
-"name": "Mount Fuji at dusk",
-"start": 1.0,
-"end": 40.0,
-"rate": 0.7
-},
-{
-"id": "ced6aa2ce",
-"src": "commons",
-"file": "2011-09-01 22-07-18-timelapse-nuages-nuit-salbert-47.659242-6.814088.ogv",
-"cat": "sky",
-"name": "Amber night clouds",
-"start": 0.0,
-"end": 10.0,
-"rate": 0.5
 },
 {
 "id": "c39816003",
@@ -1665,16 +1497,6 @@
 "rate": 0.5
 },
 {
-"id": "c8d000e80",
-"src": "commons",
-"file": "Aurora timelapse.ogv",
-"cat": "stars",
-"name": "Green fire",
-"start": 1.0,
-"end": 18.0,
-"rate": 0.5
-},
-{
 "id": "ce666d35a",
 "src": "commons",
 "file": "Aurora 2.webm",
@@ -1693,26 +1515,6 @@
 "start": 1.0,
 "end": 33.0,
 "rate": 0.5
-},
-{
-"id": "c94208f93",
-"src": "commons",
-"file": "Time lapse video of aurora australia.webm",
-"cat": "stars",
-"name": "Southern lights",
-"start": 1.0,
-"end": 21.0,
-"rate": 0.5
-},
-{
-"id": "cdc164469",
-"src": "commons",
-"file": "Foggy Aurora DSC03334.webm",
-"cat": "stars",
-"name": "Violet aurora in the fog",
-"start": 1.0,
-"end": 80.0,
-"rate": 0.6
 },
 {
 "id": "c031fbc73",
