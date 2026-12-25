@@ -48,7 +48,9 @@ async function run(env) {
 async function commons(what, env, seen) {
   const q = pick(what.q), u = new URL('https://commons.wikimedia.org/w/api.php');
   for (const [k, v] of Object.entries({ action: 'query', format: 'json', formatversion: 2, generator: 'search', gsrnamespace: 6, gsrlimit: 40, gsroffset: Math.floor(Math.random() * 3) * 40, gsrsearch: 'filetype:video ' + q, prop: 'videoinfo', viprop: 'url|size|mime|extmetadata|derivatives', viurlwidth: 500, viextmetadatafilter: 'LicenseShortName|LicenseUrl|Artist' })) u.searchParams.set(k, v);
-  const ask = async () => mix(((await (await get(u)).json()).query?.pages || []).filter(p => { const v = p.videoinfo?.[0]; return v && !seen.has(p.title) && !NOT_CALM.test(p.title) && FREE.test(v.extmetadata?.LicenseShortName?.value || '') && v.width >= 1280 && v.width > v.height && v.duration >= 8 && v.duration < 900 && (v.derivatives || []).some(d => /webm/.test(d.type) && d.height >= 720 && d.height <= 1080); }));
+  let had = 0;
+  const answer = async () => { const j = await (await get(u)).json(); if (j.error) throw new Error('Commons says ' + j.error.code); had = j.query?.pages?.length || 0; return j.query?.pages || []; };
+  const ask = async () => mix((await answer()).filter(p => { const v = p.videoinfo?.[0]; return v && !seen.has(p.title) && !NOT_CALM.test(p.title) && FREE.test(v.extmetadata?.LicenseShortName?.value || '') && v.width >= 1280 && v.width > v.height && v.duration >= 8 && v.duration < 900 && (v.derivatives || []).some(d => /webm/.test(d.type) && d.height >= 720 && d.height <= 1080); }));
   let list = await ask();
   if (!list.length) { u.searchParams.set('gsroffset', 0); list = await ask(); }
   let looked = 0;
@@ -64,7 +66,7 @@ async function commons(what, env, seen) {
       sources: v.derivatives.filter(x => /webm/.test(x.type) && x.height >= 360 && x.height <= 1080).map(x => ({ url: x.src.split('?')[0], h: x.height, mbps: +((x.bandwidth || 0) / 1e6).toFixed(1) })),
       poster: thumb, by: plain(v.extmetadata?.Artist?.value) || 'Unknown author', licence: v.extmetadata.LicenseShortName.value, licenceUrl: v.extmetadata?.LicenseUrl?.value || '', page: v.descriptionurl }] };
   }
-  return { note: `${q}, looked at ${looked} of ${list.length}`, items: [] };
+  return { note: `${q}, looked at ${looked} of ${list.length} from ${had}`, items: [] };
 }
 const label = s => (String(s || '').replace(/[^\p{L}\p{N} ,'-]/gu, '').trim().slice(0, 38) || 'A calm place').replace(/^./, c => c.toUpperCase());
 
