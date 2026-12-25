@@ -1,30 +1,31 @@
 // Snow, rain, petals, fireflies and dust over any background.
 // Move the pointer and they answer: snow blows aside and can be swept off the ledge,
 // rain parts as if you held an umbrella, petals swirl, fireflies come closer.
-export const WEATHER = [['none', 'None'], ['snow', 'Snow'], ['rain', 'Rain'], ['petals', 'Petals'], ['leaves', 'Leaves'], ['fireflies', 'Fireflies'], ['dust', 'Dust light']];
+export const WEATHER = [['snow', 'Snow'], ['rain', 'Rain'], ['petals', 'Petals'], ['leaves', 'Leaves'], ['fireflies', 'Fireflies'], ['dust', 'Dust light']];
 
 export function createWeather(canvas) {
   const g = canvas.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let kind = 'none', amount = 50, w = 0, h = 0, k = 1, raf = 0, last = 0, bits = [], pile = [], slow = 0, thin = 1, time = 0;
+  let mix = {}, w = 0, h = 0, k = 1, raf = 0, last = 0, bits = [], pile = [],
+    layers = {}, slow = 0, thin = 1, time = 0;
   const ptr = { x: -999, y: -999, vx: 0, vy: 0, on: 0 };
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const STEP = 8;
+  const STEP = 8, ORDER = ['dust', 'fireflies', 'rain', 'leaves', 'petals', 'snow'];
 
   function fit() {
-    k = Math.min(devicePixelRatio || 1, 1.5); w = innerWidth; h = innerHeight;
+    k = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight;
     canvas.width = w * k; canvas.height = h * k; g.setTransform(k, 0, 0, k, 0, 0);
     pile = new Float32Array(Math.ceil(w / STEP) + 2);
   }
   const base = { snow: 340, rain: 230, petals: 46, leaves: 30, fireflies: 34, dust: 90 };
-  function count() { return Math.round((base[kind] || 0) * (0.25 + amount / 66) * Math.min(1, Math.max(0.4, w / 1300)) * thin); }
-  function born(first) {
-    const z = Math.random();
-    const b = { x: rnd(-40, w + 40), y: first ? rnd(-h * 0.1, h) : -20, z, a: rnd(0, 6.28), s: rnd(0.4, 1.4), vx: 0, vy: 0 };
+  // Several kinds together share the sky, so each one thins out a little.
+  function count(kind) { const n = Object.keys(mix).length; return Math.round((base[kind] || 0) * (0.25 + mix[kind] / 66) * Math.min(1, Math.max(0.4, w / 1300)) * thin * (n > 1 ? 1.15 / Math.sqrt(n) : 1)); }
+  function born(kind, first) {
+    const b = { x: rnd(-40, w + 40), y: first ? rnd(-h * 0.1, h) : -20, z: Math.random(), a: rnd(0, 6.28), s: rnd(0.4, 1.4), vx: 0, vy: 0 };
     if (kind === 'fireflies' || kind === 'dust') b.y = rnd(kind === 'dust' ? 0 : h * 0.3, h);
     return b;
   }
-  function fill() { const n = count(); while (bits.length < n) bits.push(born(true)); bits.length = n; }
+  function fill() { for (const kind in layers) if (!mix[kind]) delete layers[kind]; for (const kind in mix) { const l = layers[kind] ||= [], n = count(kind); while (l.length < n) l.push(born(kind, true)); l.length = n; } }
 
   function frame(at) {
     raf = requestAnimationFrame(frame);
@@ -33,7 +34,7 @@ export function createWeather(canvas) {
     g.clearRect(0, 0, w, h);
     ptr.vx *= 0.9; ptr.vy *= 0.9; ptr.on = Math.max(0, ptr.on - 0.01 * dt);
     const breeze = Math.sin(time * 0.21) * 0.35 + Math.sin(time * 0.07 + 2) * 0.3;
-    draw[kind](dt, breeze);
+    for (const kind of ORDER) if (layers[kind]) { bits = layers[kind]; draw[kind](dt, breeze); }
   }
   // How strongly the pointer pushes something at x, y. 0 when it is far or idle.
   function near(b, r) { const dx = b.x - ptr.x, dy = b.y - ptr.y, d = Math.hypot(dx, dy) || 1; return d < r && ptr.on > 0 ? { f: (1 - d / r) * Math.min(1, ptr.on * 1.5), dx: dx / d, dy: dy / d } : null; }
@@ -49,7 +50,7 @@ export function createWeather(canvas) {
         b.vx *= 0.96; b.vy *= 0.96; b.a += 0.012 * b.s * dt;
         b.x += (Math.sin(b.a) * 0.35 + breeze * (0.5 + b.z) + b.vx) * dt; b.y += (0.35 + b.z * 1.05 + b.vy) * dt;
         const i = Math.max(0, Math.min(pile.length - 1, Math.round(b.x / STEP)));
-        if (b.y > h - pile[i]) { if (b.z > 0.35 && pile[i] < 46) { pile[i] += 0.5 * b.z; if (i) pile[i - 1] += 0.25 * b.z; if (i < pile.length - 1) pile[i + 1] += 0.25 * b.z; } Object.assign(b, born(false)); }
+        if (b.y > h - pile[i]) { if (b.z > 0.35 && pile[i] < 46) { pile[i] += 0.5 * b.z; if (i) pile[i - 1] += 0.25 * b.z; if (i < pile.length - 1) pile[i + 1] += 0.25 * b.z; } Object.assign(b, born('snow')); }
         if (b.x < -50) b.x = w + 40; if (b.x > w + 50) b.x = -40;
         g.globalAlpha = b.z > 0.9 ? 0.55 : 0.45 + b.z * 0.5; g.drawImage(flake, b.x - r, b.y - r, r * 2, r * 2);
       }
@@ -67,7 +68,7 @@ export function createWeather(canvas) {
         if (ptr.on > 0) { const dx = b.x - ptr.x, dy = b.y - (ptr.y - 26); if (Math.abs(dx) < 74 && dy > -34 && dy < 170 && dy > -34 + dx * dx / 130) push = Math.sign(dx || 1) * (76 - Math.abs(dx)) * 0.3; }
         b.x += lean * v + push * dt; b.y += v;
         g.globalAlpha = 0.1 + b.z * 0.3; g.lineWidth = 0.6 + b.z; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - lean * 1.6 * (6 + b.z * 14), b.y - (6 + b.z * 14)); g.stroke();
-        if (b.y > h - 4 - b.z * 26) { g.globalAlpha = 0.22 * b.z; g.lineWidth = 0.8; g.beginPath(); g.ellipse(b.x, h - 4 - b.z * 26, 3 + b.z * 5, 1.4, 0, 0, 6.283); g.stroke(); Object.assign(b, born(false)); b.y = rnd(-120, -10); }
+        if (b.y > h - 4 - b.z * 26) { g.globalAlpha = 0.22 * b.z; g.lineWidth = 0.8; g.beginPath(); g.ellipse(b.x, h - 4 - b.z * 26, 3 + b.z * 5, 1.4, 0, 0, 6.283); g.stroke(); Object.assign(b, born('rain')); b.y = rnd(-120, -10); }
       }
       g.globalAlpha = 1;
     },
@@ -95,30 +96,31 @@ export function createWeather(canvas) {
       }
       g.globalAlpha = 1;
     },
-    none() {},
   };
   function drift(dt, breeze, colors, shape, weight) {
     bits.forEach((b, i) => {
       const p = near(b, 170); if (p) { b.vx += (p.dx * 0.35 + ptr.vx * 0.07 - p.dy * 0.35) * p.f * dt; b.vy += (p.dy * 0.2 + ptr.vy * 0.05 + p.dx * 0.35) * p.f * dt; b.a += p.f * 0.08 * dt; }
       b.vx *= 0.97; b.vy *= 0.97; b.a += 0.012 * b.s * dt;
       b.x += (0.5 + breeze + Math.sin(b.a * 1.7) * 0.7 + b.vx) * dt; b.y += ((0.45 + b.z * 0.7) * (weight + 0.35) + Math.cos(b.a * 1.7) * 0.25 + b.vy) * dt;
-      if (b.y > h + 24) Object.assign(b, born(false)); if (b.x > w + 50) b.x = -40; if (b.x < -60) b.x = w + 40;
+      if (b.y > h + 24) Object.assign(b, born('petals')); if (b.x > w + 50) b.x = -40; if (b.x < -60) b.x = w + 40;
       const s = 4 + b.z * 6; g.save(); g.translate(b.x, b.y); g.rotate(b.a * 1.4); g.scale(0.35 + 0.65 * Math.abs(Math.cos(b.a * 2.3)), 1); g.globalAlpha = 0.45 + b.z * 0.5; g.fillStyle = colors[i % colors.length]; shape(s); g.restore();
     });
   }
 
   addEventListener('pointermove', e => { if (ptr.x > -900) { ptr.vx = Math.max(-40, Math.min(40, e.clientX - ptr.x)); ptr.vy = Math.max(-40, Math.min(40, e.clientY - ptr.y)); } ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = 1.4; }, { passive: true });
-  addEventListener('pointerdown', e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = 2; for (const b of bits) { const p = near(b, 230); if (p && kind !== 'rain') { b.vx += p.dx * p.f * 6; b.vy += p.dy * p.f * 5; } } }, { passive: true });
-  addEventListener('resize', () => { if (kind !== 'none') { fit(); fill(); } });
+  addEventListener('pointerdown', e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = 2; for (const kind in layers) if (kind !== 'rain') for (const b of layers[kind]) { const p = near(b, 230); if (p) { b.vx += p.dx * p.f * 6; b.vy += p.dy * p.f * 5; } } }, { passive: true });
+  addEventListener('resize', () => { if (on()) { fit(); fill(); } });
   document.addEventListener('visibilitychange', run);
   still.addEventListener('change', run);
+  const on = () => Object.keys(mix).length > 0;
   function run() {
     cancelAnimationFrame(raf); raf = 0;
-    if (kind === 'none' || document.hidden || still.matches) { if (kind === 'none' || still.matches) g.clearRect(0, 0, canvas.width, canvas.height); return; }
+    if (!on() || document.hidden || still.matches) { if (!on() || still.matches) g.clearRect(0, 0, canvas.width, canvas.height); return; }
     last = performance.now(); raf = requestAnimationFrame(frame);
   }
   return {
-    set(next, much = amount) { const same = next === kind; kind = draw[next] ? next : 'none'; amount = much; if (!same || !w) { fit(); bits = []; thin = 1; } fill(); run(); },
-    get kind() { return kind; }, blocked: () => still.matches,
+    // next is what to show and how much of each, like { snow: 50, leaves: 30 }.
+    set(next) { const before = Object.keys(mix).join(); mix = Object.fromEntries(Object.entries(next).filter(([kind]) => draw[kind])); if (!w) fit(); if (Object.keys(mix).join() !== before) { thin = 1; if (!mix.snow) pile.fill(0); } fill(); run(); },
+    blocked: () => still.matches,
   };
 }

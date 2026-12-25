@@ -93,7 +93,6 @@ main{display:flex;flex-direction:column;align-items:center;justify-content:cente
 .now b,.now small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .now small,.today small{font-size:12.500px;color:var(--soft);font-weight:500}
 .dock .bar:first-child .now{width:196px}
-.now.right{text-align:right}
 .today{padding:8px 18px;border-radius:var(--r);line-height:1.200;text-shadow:0 1px 9px rgba(0,0,0,.6)}
 .today b{display:block;font:500 22px/1.100 Fraunces,serif}
 .today:hover{background:rgba(255,246,234,.1)}
@@ -109,6 +108,39 @@ main{display:flex;flex-direction:column;align-items:center;justify-content:cente
 .panelBody{overflow:auto;padding:4px 24px 26px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,246,234,.3) transparent;outline:0}
 .panel p{color:var(--soft)}
 .panel a{color:var(--accent)}
+.layer.soft{filter:blur(26px);transform:scale(1.080)}
+/* The background's own card: a small framed print, so it never reads as a second music bar. */
+.scenery{display:flex;justify-content:flex-end;align-items:flex-end;gap:10px;min-width:0}
+.print{display:flex;align-items:center;gap:2px;padding:0 6px 0 0;border-radius:12px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);min-width:0}
+.photo{display:flex;align-items:center;gap:12px;text-align:left;min-width:0;line-height:1.250;border-radius:12px;padding-right:8px}
+.photo canvas{width:104px;height:67px;border:4px solid var(--milk);border-radius:9px;background:linear-gradient(150deg,#5a4a68,#221e2d);flex:none;margin:-10px 0 0;box-shadow:0 6px 20px rgba(10,8,16,.45);transition:transform .25s}
+.photo:hover canvas{transform:translateY(-3px)}
+.photo span{min-width:0;max-width:170px}
+.photo b,.photo small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.photo b{font-weight:600}.photo small{font-size:12.500px;color:var(--soft)}
+.sky{width:56px;height:56px;border-radius:50%;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.sky[aria-pressed=true]{background:var(--milk);color:var(--ink)}
+/* Folder tabs on one framed page */
+.tabbar{display:flex;gap:4px;padding:0 12px}
+.tabbar button{display:flex;align-items:center;gap:8px;padding:12px 16px 13px;border:1px solid transparent;border-bottom:0;border-radius:14px 14px 0 0;color:var(--soft);font-weight:600;margin-bottom:-1px;position:relative}
+.tabbar button:hover{color:var(--milk)}
+.tabbar svg{width:18px;height:18px}
+.tabbar button[aria-selected=true]{color:var(--milk);background:#2a2536;border-color:rgba(255,246,234,.26)}
+.tabbar button[aria-selected=true]::before{content:"";position:absolute;left:14px;right:14px;top:-1px;height:3px;border-radius:0 0 4px 4px;background:var(--accent)}
+.pane{border:1px solid rgba(255,246,234,.26);border-radius:18px;background:#2a2536;padding:14px}
+.box{border:1px solid var(--line);border-radius:14px;background:rgba(18,15,26,.42);padding:14px}
+.box+.box,.box+.btn,#spotNow:not(:empty)+.box{margin-top:12px}
+.pane .box h3{margin:0 0 10px;display:flex;align-items:baseline;gap:8px}.box h3 span{color:var(--soft);font-weight:500;font-size:13px}
+.box .chips{margin-bottom:0}.box .row:only-child{padding:0;min-height:44px}.box p+.mix,.box p+.row{margin-top:10px}
+.pane .chip{background:transparent;box-shadow:inset 0 0 0 1px var(--line);padding:8px 13px;font-size:14px}
+.mix{display:grid;gap:8px}
+.mix>div{display:flex;align-items:center;gap:12px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);padding-right:14px;min-height:50px}
+.mix>div.on{box-shadow:inset 0 0 0 1.500px var(--accent);background:rgba(255,246,234,.05)}
+.mix button{flex:1;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;font-weight:600}
+.mix i{width:24px;height:24px;border-radius:7px;box-shadow:inset 0 0 0 1.500px var(--soft);display:grid;place-items:center;flex:none}
+.mix i svg{width:16px;height:16px;opacity:0}.mix .on i{background:var(--accent);box-shadow:none;color:var(--ink)}.mix .on i svg{opacity:1}
+.ask{display:flex;gap:8px;margin:12px 0}.ask .btn{flex:none}
+.spotbtn{margin-top:12px}.ask .spotbtn{margin-top:0}.spotbtn svg{width:22px;height:22px}
 .tabs,.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .panel .chip{background:rgba(255,246,234,.09);backdrop-filter:none;-webkit-backdrop-filter:none}
 .panel .chip:hover{background:rgba(255,246,234,.17)}
@@ -190,8 +222,8 @@ body:focus-within.kbd .chrome{opacity:1;pointer-events:auto}
   .dock .bar:first-child .now{width:auto}
   .dock .bar{width:100%}.dock .bar .now{flex:1;max-width:none}
   .dock .bar:first-child{grid-column:1/-1;grid-row:2}
-  .dock .bar:last-child{grid-column:1;grid-row:1}
-  .now.right{text-align:left}
+  .scenery{grid-column:1;grid-row:1;justify-content:flex-start}.print{flex:1}.photo{flex:1;gap:10px}.photo canvas{width:84px;height:55px;border-width:3px}.photo span{max-width:none}.photo span small:first-child{display:none}.sky{width:48px;min-width:48px;height:48px}
+  .tabbar{padding:0 6px}.tabbar button{padding:11px 10px 12px;font-size:14px;gap:6px}.pane{padding:10px}.box{padding:12px}.panelBody{padding-left:12px;padding-right:12px}
   .dock .today{grid-column:2;grid-row:1;padding:6px 10px}
   main{padding:0 12px}.controls{gap:4px;max-width:100%}.controls .quiet{min-width:0;padding-inline:clamp(10px,4.5vw,22px)}.controls .go{min-width:0;padding-inline:clamp(28px,12vw,52px)}
   .modes button{padding:9px 14px}

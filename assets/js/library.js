@@ -20,7 +20,7 @@ export async function loadLibrary() {
   library.scenes = base.scenes.filter(s => !s.q || s.q <= dayNo);
   for (const s of library.scenes) if (s.q === dayNo) library.fresh.add(s.id);
   const known = new Set(library.scenes.map(s => s.id));
-  for (const s of day.scenes || []) if (!known.has(s.id)) { library.scenes.push(s); if (Date.now() - Date.parse(s.added) < 36 * 36e5) library.fresh.add(s.id); }
+  for (const s of day.scenes || []) if (!known.has(s.id) && isSharp(s)) { library.scenes.push(s); if (Date.now() - Date.parse(s.added) < 36 * 36e5) library.fresh.add(s.id); }
   const tracks = [...(day.tracks || []), ...(music.status === 'fulfilled' ? music.value.tracks : [])], seen = new Set();
   library.tracks = tracks.filter(t => !seen.has(t.url) && seen.add(t.url));
   for (const t of library.tracks) if (t.added && Date.now() - Date.parse(t.added) < 36 * 36e5) library.fresh.add(t.id);
@@ -32,7 +32,7 @@ export async function loadLibrary() {
 // are read from Commons itself, so the credit is always the current one.
 let commons = null;
 export async function resolveCommons(scenes) {
-  commons ||= load('commons', { at: 0, files: {} });
+  commons ||= load('commons2', { at: 0, files: {} });
   if (Date.now() - commons.at > 7 * 864e5) commons = { at: Date.now(), files: {} };
   const need = [...new Set(scenes.filter(s => s.src === 'commons' && !s.sources && !commons.files[s.file]).map(s => s.file))];
   for (let i = 0; i < need.length; i += 25) {
@@ -44,7 +44,7 @@ export async function resolveCommons(scenes) {
       const back = Object.fromEntries((j.query.normalized || []).map(n => [n.to, n.from]));
       for (const p of j.query.pages) { const info = fromCommons(p); if (info) commons.files[(back[p.title] || p.title).slice(5)] = info; }
       if (!commons.at) commons.at = Date.now();
-      save('commons', commons);
+      save('commons2', commons);
     } catch { /* offline or busy: those scenes stay out of the grid for now */ }
   }
   for (const s of scenes) if (s.src === 'commons' && !s.sources && commons.files[s.file]) Object.assign(s, commons.files[s.file]);
@@ -52,20 +52,30 @@ export async function resolveCommons(scenes) {
 export function fromCommons(page) {
   const v = page.videoinfo?.[0]; if (!v) return null;
   const meta = v.extmetadata || {};
-  const sources = (v.derivatives || []).filter(d => /webm|mp4/.test(d.type) && d.height).map(d => ({ url: d.src, h: d.height, mbps: +((d.bandwidth || 0) / 1e6).toFixed(1) }));
+  const sources = (v.derivatives || []).filter(d => /webm|mp4/.test(d.type) && d.height).map(d => ({ url: d.src, w: d.width, h: d.height, mbps: +((d.bandwidth || 0) / 1e6).toFixed(1) }));
   const rate = v.size * 8 / (v.duration || 1) / 1e6;
-  if (/webm/.test(v.mime) && rate < 8 && !sources.some(s => s.h >= Math.min(v.height, 1080))) sources.push({ url: v.url, h: v.height, mbps: +rate.toFixed(1) });
+  if (/webm/.test(v.mime) && rate < 32 && !sources.some(s => s.h >= v.height && s.mbps >= rate * 0.8)) sources.push({ url: v.url, w: v.width, h: v.height, mbps: +rate.toFixed(1) });
   if (!sources.length) return null;
   return { sources, poster: v.thumburl, by: plain(meta.Artist?.value) || 'Unknown author', licence: meta.LicenseShortName?.value || '', licenceUrl: meta.LicenseUrl?.value || '', page: v.descriptionurl };
 }
 
-export function sceneSource(s, quality) {
-  if (s.src === 'pixabay') return `https://cdn.pixabay.com/video/${s.path}_${quality === 'low' ? 'tiny' : quality === 'mid' ? 'small' : 'medium'}.mp4`;
-  if (!s.sources) return null;
-  const want = quality === 'low' ? 480 : quality === 'mid' ? 720 : 1080;
-  const list = [...s.sources].sort((a, b) => a.h - b.h);
-  return (list.find(x => x.h >= want) || list.at(-1)).url;
+// Every size a scene comes in, smallest first.
+export function sizes(s) {
+  const all = s.src === 'pixabay' ? Object.entries(s.sizes || {}).map(([q, [w, h]]) => ({ url: `https://cdn.pixabay.com/video/${s.path}_${q}.mp4`, w, h })) : (s.sources || []).map(x => ({ ...x, w: x.w || Math.round(x.h * 16 / 9) }));
+  return all.sort((a, b) => a.h * a.w - b.h * b.w || (a.mbps || 0) - (b.mbps || 0));
 }
+const FULL_HD = 1920 * 1080 * 0.97;
+export const isSharp = s => s.src === 'code' || sizes(s).some(x => x.w * x.h >= FULL_HD);
+
+// The background fills the screen, so pick a file with more pixels than the screen has, never fewer if a
+// bigger one exists, and never under full HD. "best" takes the largest there is, "light" stays at full HD.
+export function sceneSource(s, quality = 'auto', screen = { w: innerWidth * (devicePixelRatio || 1), h: innerHeight * (devicePixelRatio || 1) }, skip = 0) {
+  const list = sizes(s).filter((x, _, all) => x.w * x.h >= FULL_HD || x === all.at(-1)); if (!list.length) return null;
+  const covers = x => Math.min(x.w / screen.w, x.h / screen.h) >= 1.15;
+  let i = quality === 'best' ? list.length - 1 : quality === 'light' ? 0 : list.findIndex(covers); if (i < 0) i = list.length - 1;
+  return list[Math.max(0, i - skip)].url;
+}
+export const smallSource = s => s.src === 'pixabay' ? `https://cdn.pixabay.com/video/${s.path}_tiny.mp4` : sizes(s)[0]?.url;
 export function credit(s) {
   if (s.src === 'pixabay') return { by: s.by, licence: 'Pixabay licence', page: `https://pixabay.com/videos/id-${s.id.slice(1)}/`, licenceUrl: 'https://pixabay.com/service/license-summary/', site: 'Pixabay' };
   if (s.src === 'commons') return { by: s.by, licence: s.licence, licenceUrl: s.licenceUrl, page: s.page, site: 'Wikimedia Commons' };

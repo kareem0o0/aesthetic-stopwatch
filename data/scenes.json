@@ -65,7 +65,17 @@
 "cat": "lofi",
 "name": "Reading by the lamp",
 "by": "TuneZoro",
-"len": 64
+"len": 64,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+}
 },
 {
 "id": "p311602",
@@ -74,7 +84,17 @@
 "cat": "lofi",
 "name": "Night train",
 "by": "TuneZoro",
-"len": 64
+"len": 64,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+}
 },
 {
 "id": "p314688",
@@ -83,7 +103,17 @@
 "cat": "lofi",
 "name": "Hill above the city",
 "by": "TuneZoro",
-"len": 64
+"len": 64,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+}
 },
 {
 "id": "p330062",
@@ -92,7 +122,17 @@
 "cat": "lofi",
 "name": "Laptop at twilight",
 "by": "TuneZoro",
-"len": 63
+"len": 63,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+}
 },
 {
 "id": "p310025",
@@ -101,7 +141,17 @@
 "cat": "lofi",
 "name": "Drawing through the night",
 "by": "TuneZoro",
-"len": 64
+"len": 64,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+}
 },
 {
 "id": "p276498",
@@ -110,7 +160,17 @@
 "cat": "lofi",
 "name": "Exam week",
 "by": "Earth_to_Infinity",
-"len": 52
+"len": 52,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p297736",
@@ -119,7 +179,17 @@
 "cat": "lofi",
 "name": "Greenhouse notes",
 "by": "TuneZoro",
-"len": 72
+"len": 72,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+}
 },
 {
 "id": "p360380",
@@ -128,7 +198,17 @@
 "cat": "lofi",
 "name": "Fireside nap",
 "by": "Orianty",
-"len": 22
+"len": 22,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p270983",
@@ -137,7 +217,17 @@
 "cat": "lofi",
 "name": "Cabin above the lake",
 "by": "MrBones03",
-"len": 5
+"len": 5,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+}
 },
 {
 "id": "p379719",
@@ -146,7 +236,17 @@
 "cat": "lofi",
 "name": "Study hour",
 "by": "Turning_Pages",
-"len": 8
+"len": 8,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p363704",
@@ -156,6 +256,16 @@
 "name": "Writing under the moon",
 "by": "Turning_Pages",
 "len": 10,
+"sizes": {
+"large": [
+2160,
+3840
+],
+"medium": [
+1440,
+2560
+]
+},
 "tall": true
 },
 {
@@ -166,6 +276,16 @@
 "name": "Homework at dusk",
 "by": "Earth_to_Infinity",
 "len": 63,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+},
 "q": 1
 },
 {
@@ -176,6 +296,16 @@
 "name": "Reading with the cats",
 "by": "TuneZoro",
 "len": 64,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+},
 "q": 7
 },
 {
@@ -186,6 +316,16 @@
 "name": "Laptop and neon",
 "by": "Turning_Pages",
 "len": 8,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+},
 "q": 12
 },
 {
@@ -196,6 +336,16 @@
 "name": "Pink living room",
 "by": "Pixabay artist",
 "len": 10,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+},
 "q": 16
 },
 {
@@ -206,6 +356,16 @@
 "name": "Afternoon notes",
 "by": "sun4real",
 "len": 9,
+"sizes": {
+"large": [
+2496,
+1440
+],
+"medium": [
+1872,
+1080
+]
+},
 "q": 20
 },
 {
@@ -216,6 +376,16 @@
 "name": "The late lamp",
 "by": "Earth_to_Infinity",
 "len": 60,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+},
 "q": 23
 },
 {
@@ -225,7 +395,17 @@
 "cat": "rain",
 "name": "Rain at the lake cafe",
 "by": "camilatpb",
-"len": 6
+"len": 6,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+}
 },
 {
 "id": "p319697",
@@ -234,7 +414,17 @@
 "cat": "rain",
 "name": "Desk over the rainy valley",
 "by": "camilatpb",
-"len": 6
+"len": 6,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+}
 },
 {
 "id": "p330218",
@@ -243,7 +433,17 @@
 "cat": "rain",
 "name": "Writing at sunset",
 "by": "camilatpb",
-"len": 6
+"len": 6,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+}
 },
 {
 "id": "p315076",
@@ -252,7 +452,17 @@
 "cat": "rain",
 "name": "Cafe by the harbour",
 "by": "camilatpb",
-"len": 6
+"len": 6,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+}
 },
 {
 "id": "p287273",
@@ -261,7 +471,17 @@
 "cat": "rain",
 "name": "Bed, book and dog",
 "by": "yourillustration",
-"len": 9
+"len": 9,
+"sizes": {
+"large": [
+1936,
+1080
+],
+"medium": [
+1290,
+720
+]
+}
 },
 {
 "id": "p229513",
@@ -270,7 +490,17 @@
 "cat": "rain",
 "name": "Rain from the bed",
 "by": "yourillustration",
-"len": 9
+"len": 9,
+"sizes": {
+"large": [
+3854,
+2160
+],
+"medium": [
+2568,
+1440
+]
+}
 },
 {
 "id": "p337111",
@@ -279,7 +509,17 @@
 "cat": "rain",
 "name": "Knight watching the rain",
 "by": "Forgotten-Hero-Records",
-"len": 5
+"len": 5,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+}
 },
 {
 "id": "p377387",
@@ -288,7 +528,17 @@
 "cat": "rain",
 "name": "Steam and neon",
 "by": "Turning_Pages",
-"len": 8
+"len": 8,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p376431",
@@ -297,7 +547,17 @@
 "cat": "rain",
 "name": "Balcony in the rain",
 "by": "Turning_Pages",
-"len": 8
+"len": 8,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p363703",
@@ -307,6 +567,16 @@
 "name": "Rain on the train window",
 "by": "Turning_Pages",
 "len": 10,
+"sizes": {
+"large": [
+2160,
+3840
+],
+"medium": [
+1440,
+2560
+]
+},
 "tall": true
 },
 {
@@ -317,6 +587,16 @@
 "name": "Window seat",
 "by": "Turning_Pages",
 "len": 8,
+"sizes": {
+"large": [
+2160,
+3840
+],
+"medium": [
+1440,
+2560
+]
+},
 "tall": true
 },
 {
@@ -327,6 +607,16 @@
 "name": "Corner table",
 "by": "Five_Art_AI",
 "len": 8,
+"sizes": {
+"large": [
+1080,
+1920
+],
+"medium": [
+720,
+1280
+]
+},
 "tall": true
 },
 {
@@ -337,6 +627,16 @@
 "name": "City room in the rain",
 "by": "Li_And",
 "len": 8,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+},
 "q": 2
 },
 {
@@ -347,6 +647,16 @@
 "name": "Umbrella through the glass",
 "by": "Joe_hackney",
 "len": 60,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+},
 "q": 8
 },
 {
@@ -357,6 +667,16 @@
 "name": "Foggy porch",
 "by": "Joe_hackney",
 "len": 60,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+},
 "q": 13
 },
 {
@@ -367,6 +687,16 @@
 "name": "The late bus",
 "by": "SilenceBoyV_4",
 "len": 8,
+"sizes": {
+"large": [
+2906,
+2160
+],
+"medium": [
+1936,
+1440
+]
+},
 "q": 17
 },
 {
@@ -377,6 +707,16 @@
 "name": "Tea on the balcony",
 "by": "Turning_Pages",
 "len": 8,
+"sizes": {
+"large": [
+2160,
+3840
+],
+"medium": [
+1440,
+2560
+]
+},
 "tall": true,
 "q": 21
 },
@@ -387,7 +727,17 @@
 "cat": "pets",
 "name": "Cat on a rainy night",
 "by": "Earth_to_Infinity",
-"len": 75
+"len": 75,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p270507",
@@ -396,7 +746,17 @@
 "cat": "pets",
 "name": "Cat at sunset",
 "by": "Earth_to_Infinity",
-"len": 59
+"len": 59,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p246242",
@@ -405,7 +765,17 @@
 "cat": "pets",
 "name": "Cat by the fire",
 "by": "Earth_to_Infinity",
-"len": 58
+"len": 58,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p345856",
@@ -414,7 +784,17 @@
 "cat": "pets",
 "name": "Cat on the desk",
 "by": "TuneZoro",
-"len": 64
+"len": 64,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+}
 },
 {
 "id": "p246243",
@@ -423,7 +803,17 @@
 "cat": "pets",
 "name": "Cat watching the city",
 "by": "Earth_to_Infinity",
-"len": 76
+"len": 76,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p312345",
@@ -432,7 +822,17 @@
 "cat": "pets",
 "name": "Asleep on the books",
 "by": "TuneZoro",
-"len": 64
+"len": 64,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+}
 },
 {
 "id": "p345838",
@@ -441,7 +841,17 @@
 "cat": "pets",
 "name": "Dog beside the desk",
 "by": "TuneZoro",
-"len": 61
+"len": 61,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+}
 },
 {
 "id": "p301247",
@@ -450,7 +860,17 @@
 "cat": "pets",
 "name": "Cat on the train",
 "by": "Earth_to_Infinity",
-"len": 29
+"len": 29,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p246984",
@@ -459,7 +879,17 @@
 "cat": "cozy",
 "name": "Porch with a fire",
 "by": "DanielKapelrud",
-"len": 30
+"len": 30,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+}
 },
 {
 "id": "p168104",
@@ -468,7 +898,17 @@
 "cat": "cozy",
 "name": "Moonlit lake house",
 "by": "Shayea_Kim",
-"len": 60
+"len": 60,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+}
 },
 {
 "id": "p185977",
@@ -477,7 +917,17 @@
 "cat": "cozy",
 "name": "Autumn hearth",
 "by": "LofiPlace",
-"len": 10
+"len": 10,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+}
 },
 {
 "id": "p214588",
@@ -486,7 +936,17 @@
 "cat": "cozy",
 "name": "Castle library",
 "by": "Monk_Vadim",
-"len": 78
+"len": 78,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+}
 },
 {
 "id": "p182592",
@@ -495,7 +955,17 @@
 "cat": "cozy",
 "name": "Round window library",
 "by": "阿图赫",
-"len": 39
+"len": 39,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p205921",
@@ -504,7 +974,17 @@
 "cat": "cozy",
 "name": "Mountain bedroom",
 "by": "ryllium_4",
-"len": 20
+"len": 20,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p248089",
@@ -514,6 +994,16 @@
 "name": "Cabin corner",
 "by": "Five_Art_AI",
 "len": 8,
+"sizes": {
+"large": [
+1080,
+1920
+],
+"medium": [
+720,
+1280
+]
+},
 "tall": true
 },
 {
@@ -524,6 +1014,16 @@
 "name": "Red room fireplace",
 "by": "DanielKapelrud",
 "len": 30,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+},
 "q": 3
 },
 {
@@ -534,6 +1034,16 @@
 "name": "Steam by the window",
 "by": "MarMarol",
 "len": 9,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+},
 "q": 9
 },
 {
@@ -544,6 +1054,16 @@
 "name": "Drawing room fire",
 "by": "DanielKapelrud",
 "len": 30,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+},
 "q": 14
 },
 {
@@ -554,6 +1074,12 @@
 "name": "Porch in spring",
 "by": "DanielKapelrud",
 "len": 30,
+"sizes": {
+"medium": [
+1920,
+1080
+]
+},
 "q": 18
 },
 {
@@ -564,6 +1090,16 @@
 "name": "Garden windows",
 "by": "Shayea_Kim",
 "len": 60,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+},
 "q": 22
 },
 {
@@ -574,6 +1110,16 @@
 "name": "Empty cafe",
 "by": "Visual_Laurence",
 "len": 30,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+},
 "q": 24
 },
 {
@@ -584,26 +1130,17 @@
 "name": "Three candles",
 "by": "jrydertr",
 "len": 59,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+},
 "q": 25
-},
-{
-"id": "p165599",
-"src": "pixabay",
-"path": "2023/06/03/165599-832964021",
-"cat": "cozy",
-"name": "Cafe in blossom",
-"by": "Shayea_Kim",
-"len": 60,
-"q": 26
-},
-{
-"id": "p288914",
-"src": "pixabay",
-"path": "2025/07/01/288914",
-"cat": "city",
-"name": "Foggy road cafe",
-"by": "Kuzu420",
-"len": 30
 },
 {
 "id": "p294606",
@@ -612,7 +1149,13 @@
 "cat": "city",
 "name": "Camper in the treetops",
 "by": "Natsu_444",
-"len": 24
+"len": 24,
+"sizes": {
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p311563",
@@ -621,7 +1164,17 @@
 "cat": "city",
 "name": "Umbrella street",
 "by": "TuneZoro",
-"len": 61
+"len": 61,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+}
 },
 {
 "id": "p300904",
@@ -630,7 +1183,17 @@
 "cat": "city",
 "name": "Rainy corner",
 "by": "Silenceboyv2",
-"len": 8
+"len": 8,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p203645",
@@ -639,7 +1202,17 @@
 "cat": "city",
 "name": "Cafe and the blue car",
 "by": "Visual_Laurence",
-"len": 30
+"len": 30,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+}
 },
 {
 "id": "p247738",
@@ -649,6 +1222,16 @@
 "name": "Neon street",
 "by": "TenDuck",
 "len": 10,
+"sizes": {
+"large": [
+2160,
+3840
+],
+"medium": [
+1440,
+2560
+]
+},
 "tall": true
 },
 {
@@ -659,6 +1242,16 @@
 "name": "Lantern street",
 "by": "Turning_Pages",
 "len": 8,
+"sizes": {
+"large": [
+2160,
+3840
+],
+"medium": [
+1440,
+2560
+]
+},
 "tall": true
 },
 {
@@ -669,6 +1262,16 @@
 "name": "Beach motel",
 "by": "Visual_Laurence",
 "len": 30,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+},
 "q": 4
 },
 {
@@ -678,7 +1281,17 @@
 "cat": "forest",
 "name": "Camp by the lake",
 "by": "LofiPlace",
-"len": 20
+"len": 20,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+}
 },
 {
 "id": "p185751",
@@ -687,7 +1300,17 @@
 "cat": "forest",
 "name": "Cabin in autumn rain",
 "by": "Shayea_Kim",
-"len": 60
+"len": 60,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+}
 },
 {
 "id": "p298371",
@@ -697,6 +1320,16 @@
 "name": "Blue forest",
 "by": "Vogue0987",
 "len": 9,
+"sizes": {
+"large": [
+1440,
+1904
+],
+"medium": [
+1080,
+1428
+]
+},
 "tall": true
 },
 {
@@ -707,6 +1340,16 @@
 "name": "Bench by the lake",
 "by": "Silenceboyv_3",
 "len": 8,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+},
 "q": 5
 },
 {
@@ -717,6 +1360,16 @@
 "name": "Mushroom village",
 "by": "Monk_Vadim",
 "len": 34,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+},
 "q": 10
 },
 {
@@ -726,7 +1379,17 @@
 "cat": "snow",
 "name": "Coffee shop in the snow",
 "by": "DanielKapelrud",
-"len": 60
+"len": 60,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+}
 },
 {
 "id": "p221679",
@@ -735,7 +1398,17 @@
 "cat": "snow",
 "name": "Watching the snow",
 "by": "Earth_to_Infinity",
-"len": 60
+"len": 60,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p296693",
@@ -744,7 +1417,17 @@
 "cat": "snow",
 "name": "Guitar in the snow",
 "by": "Earth_to_Infinity",
-"len": 44
+"len": 44,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p247183",
@@ -753,7 +1436,17 @@
 "cat": "snow",
 "name": "Christmas desk",
 "by": "Earth_to_Infinity",
-"len": 63
+"len": 63,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+}
 },
 {
 "id": "p244362",
@@ -763,6 +1456,16 @@
 "name": "Snowy porch",
 "by": "DanielKapelrud",
 "len": 30,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+},
 "q": 6
 },
 {
@@ -773,6 +1476,16 @@
 "name": "Retro winter room",
 "by": "Earth_to_Infinity",
 "len": 76,
+"sizes": {
+"large": [
+3840,
+2160
+],
+"medium": [
+2560,
+1440
+]
+},
 "q": 11
 },
 {
@@ -783,6 +1496,16 @@
 "name": "Coffee on a white street",
 "by": "DanielKapelrud",
 "len": 60,
+"sizes": {
+"large": [
+2560,
+1440
+],
+"medium": [
+1920,
+1080
+]
+},
 "q": 15
 },
 {
@@ -793,6 +1516,16 @@
 "name": "Blue winter window",
 "by": "Joe_hackney",
 "len": 80,
+"sizes": {
+"large": [
+1920,
+1080
+],
+"medium": [
+1280,
+720
+]
+},
 "q": 19
 },
 {

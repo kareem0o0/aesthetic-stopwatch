@@ -1,6 +1,7 @@
 // Plays the visitor's own Spotify in this page. Two ways in:
 // 1. Paste a playlist link: Spotify's own small player, no setup.
-// 2. Connect with a Client ID from the visitor's own Spotify developer app (needs Premium).
+// 2. Connect Spotify: Spotify's own sign-in page, then back here (needs Premium). The app's Client ID is public
+//    and sits in data/site.json. While that is empty, visitors can use the ID of an app of their own.
 // There is no client secret: sign-in uses PKCE, and the tokens stay in this browser.
 import { load, save, drop } from './store.js';
 const AUTH = 'https://accounts.spotify.com', API = 'https://api.spotify.com/v1';
@@ -14,7 +15,8 @@ export function embedUrl(link) {
 }
 export function createSpotify({ onstate, onplay }) {
   let token = load('spotify-token', null), player = null, device = null, last = null;
-  const id = () => load('spotify-client', '');
+  let site = '';
+  const id = () => site || load('spotify-client', '');
   const setToken = t => { token = t && { access: t.access_token, refresh: t.refresh_token || token?.refresh, until: Date.now() + (t.expires_in - 60) * 1000 }; token ? save('spotify-token', token) : drop('spotify-token'); };
   async function exchange(body) {
     const r = await fetch(AUTH + '/api/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: id(), ...body }) });
@@ -34,10 +36,10 @@ export function createSpotify({ onstate, onplay }) {
     const t = await r.text(); try { return t ? JSON.parse(t) : null; } catch { return null; }
   }
   const api = {
-    get connected() { return !!token; }, get clientId() { return id(); }, get state() { return last; },
-    async connect(clientId) {
+    get connected() { return !!token; }, get hasApp() { return !!id(); }, use(clientId) { if (/^[0-9a-f]{32}$/i.test(clientId || '')) site = clientId; }, get state() { return last; },
+    async connect(clientId = id()) {
       if (!/^[0-9a-f]{32}$/i.test(clientId.trim())) throw new Error('That does not look like a Client ID. It is 32 letters and numbers.');
-      save('spotify-client', clientId.trim());
+      if (!site) save('spotify-client', clientId.trim());
       const verifier = b64(crypto.getRandomValues(new Uint8Array(48))), st = b64(crypto.getRandomValues(new Uint8Array(12)));
       sessionStorage.setItem('spotify-pkce', JSON.stringify({ verifier, st }));
       const challenge = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));

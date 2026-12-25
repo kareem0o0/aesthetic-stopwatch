@@ -1,6 +1,6 @@
 import { settings, set, load, save, favorites, hidden, dayKey } from './store.js';
 import { createTimer, format } from './timer.js';
-import { library, loadLibrary, resolveCommons, sceneSource, credit } from './library.js';
+import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js';
 import { createStage } from './stage.js';
 import { createWeather, WEATHER } from './weather.js';
 import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js';
@@ -95,7 +95,7 @@ const saveTasks = () => { save('tasks', tasks); drawTask(); };
 
 /* ---------- backgrounds ---------- */
 const favScenes = favorites('scenes'), hideScenes = hidden('scenes');
-const quality = () => { if (settings.quality !== 'auto') return settings.quality; const c = navigator.connection; if (c?.saveData || /2g|3g/.test(c?.effectiveType || '')) return 'low'; return Math.max(innerWidth, innerHeight) * (devicePixelRatio || 1) > 1500 && (navigator.deviceMemory || 8) > 3 ? 'high' : 'mid'; };
+const quality = () => (settings.quality === 'auto' && navigator.connection?.saveData ? 'light' : settings.quality);
 let failures = 0;
 const stage = createStage($('stage'), {
   quality,
@@ -104,11 +104,11 @@ const stage = createStage($('stage'), {
     failures++; const rest = usable().filter(s => s.id !== scene.id);
     show(failures > 2 || !rest.length ? { id: 'xaurora', src: 'code', shader: 'aurora', cat: 'light', name: 'Aurora, painted by code' } : pickFrom(rest), false);
   },
-  onready() { failures = 0; },
+  onready() { failures = 0; setTimeout(snap, 900); },
 });
 const portrait = () => innerHeight > innerWidth * 1.1;
 const fits = s => !s.tall || portrait();
-const usable = () => library.scenes.filter(s => fits(s) && !hideScenes.has(s.id) && (s.src !== 'commons' || s.sources));
+const usable = () => library.scenes.filter(s => fits(s) && !hideScenes.has(s.id) && (s.src !== 'commons' || (s.sources && isSharp(s))));
 const pickFrom = a => a[Math.floor(Math.random() * a.length)];
 let scene = null, recent = [];
 async function show(s, keep = true) {
@@ -117,7 +117,7 @@ async function show(s, keep = true) {
   scene = s; recent = [s.id, ...recent].slice(0, 12);
   if (keep) save('scene', { item: s, day: dayKey() });
   const cat = library.categories.find(c => c.id === s.cat); document.documentElement.style.setProperty('--accent', cat?.accent || '#ffc98a');
-  const c = credit(s); $('sceneName').textContent = s.name; $('sceneBy').textContent = s.src === 'code' ? 'Made here' : 'by ' + c.by;
+  const c = credit(s); $('sceneName').textContent = s.name; $('sceneBy').textContent = s.src === 'code' ? 'made here' : 'by ' + c.by;
   $('loveScene').setAttribute('aria-pressed', favScenes.has(s.id));
   document.querySelectorAll('.tile[data-id]').forEach(t => t.setAttribute('aria-current', t.dataset.id === s.id));
   return stage.show(s);
@@ -137,9 +137,19 @@ function firstScene() {
 }
 let day = dayKey();
 async function dayCheck() { if (day === dayKey()) return; day = dayKey(); drawToday(); await loadLibrary(); await resolveCommons(library.scenes); if (settings.newScene === 'daily' && !timer.state.running) show(firstScene()); }
+// The little print in the bar shows what is on screen now, taken from the moving picture itself.
+function snap() {
+  const el = stage.el, c = $('shot'); if (!el || document.hidden || body.classList.contains('focus')) return;
+  const w = el.videoWidth || el.width, h = el.videoHeight || el.height; if (!w || !h) return;
+  const g = c.getContext('2d'), k = Math.max(c.width / w, c.height / h);
+  const take = () => { try { g.drawImage(el, (c.width - w * k) / 2, (c.height - h * k) / 2, w * k, h * k); } catch { /* not ready yet */ } };
+  el.tagName === 'CANVAS' ? requestAnimationFrame(take) : take();
+}
+setInterval(snap, 4000);
 $('nextScene').onclick = nextScene;
 $('loveScene').onclick = () => { if (!scene) return; const on = favScenes.toggle(scene); $('loveScene').setAttribute('aria-pressed', on); toast(on ? 'Saved to your favorite backgrounds' : 'Removed from favorites'); if (panel === 'scenes') redraw(); };
-const weather = createWeather($('weather'));
+const weather = createWeather($('weather')), el = q => $('panelBody').querySelector(q);
+function sky(next) { set({ weather: next, ...(Object.keys(next).length && { weatherMix: next }) }); weather.set(next); $('weatherBtn').setAttribute('aria-pressed', Object.keys(next).length > 0); }
 
 /* ---------- music ---------- */
 const favTracks = favorites('tracks'), hideTracks = hidden('tracks');
@@ -192,14 +202,18 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-pane
 $('closePanel').onclick = close;
 $('stage').parentElement.addEventListener('pointerdown', e => { if (panel && !e.target.closest('.panel,.dock,.top,[data-panel],button,input')) close(); });
 const chips = (name, list, current) => `<div class="chips" role="group">${list.map(([id, text]) => `<button class="chip" data-${name}="${id}" aria-pressed="${id === current}">${esc(text)}</button>`).join('')}</div>`;
+// Tabs sit on top of one framed page, and each group inside it has its own frame.
+const tabset = (attr, list, now, inside) => `<div class="tabset"><div class="tabbar" role="tablist">${list.map(([id, text, ic]) => `<button role="tab" data-${attr}="${id}" aria-selected="${id === now}">${icon(ic)}${text}</button>`).join('')}</div><div class="pane" role="tabpanel">${inside}</div></div>`;
+const box = (title, inside, extra = '') => `<section class="box">${title ? `<h3>${title}${extra}</h3>` : ''}${inside}</section>`;
 const slider = (id, value, label, max = 100) => `<input type="range" id="${id}" min="0" max="${max}" value="${value}" style="--v:${value / max * 100}%" aria-label="${esc(label)}">`;
 document.addEventListener('input', e => { if (e.target.type === 'range') e.target.style.setProperty('--v', e.target.value / e.target.max * 100 + '%'); });
 
 const draw = {
   scenes(el) {
-    const tabs = `<div class="tabs"><button class="chip" data-tabto="scenes" aria-pressed="${sceneTab === 'scenes'}">Pictures</button><button class="chip" data-tabto="weather" aria-pressed="${sceneTab === 'weather'}">Snow, rain and more</button></div>`;
+    const TABS = [['scenes', 'Background pictures', 'pic'], ['weather', 'Weather effects', 'snow']], page = x => { el.innerHTML = tabset('tabto', TABS, sceneTab, x); };
     if (sceneTab === 'weather') {
-      el.innerHTML = tabs + `<p>These fall over any background. Move the mouse or your finger and they answer.</p><h3>Weather</h3>${chips('weather', WEATHER, settings.weather)}<div class="row"><span class="lab">How much</span>${slider('wAmount', settings.weatherAmount, 'How much')}</div>${weather.blocked() ? '<p class="fine">Your device asks for less motion, so weather stays off.</p>' : ''}<div class="row"><span class="lab">Darken the picture<small>Makes the clock easier to read</small></span>${slider('dim', settings.dim, 'Darken the picture', 70)}</div>`;
+      const on = settings.weather, any = Object.keys(on).length;
+      page(box('Choose as many as you like', `<p>They fall over any background, together or alone. Move the mouse or your finger and they answer.</p><div class="mix">${WEATHER.map(([id, n]) => `<div class="${on[id] ? 'on' : ''}"><button data-weather="${id}" aria-pressed="${!!on[id]}"><i>${icon('check')}</i>${n}</button>${on[id] ? `<input type="range" data-much="${id}" min="5" max="100" value="${on[id]}" style="--v:${on[id]}%" aria-label="How much: ${n}">` : ''}</div>`).join('')}</div>`) + (any ? '<button class="btn plain" id="clearSky">Clear the sky</button>' : '') + (weather.blocked() ? '<p class="fine">Your device asks for less motion, so the effects stay off.</p>' : ''));
       return;
     }
     const all = usable(), count = c => all.filter(s => s.cat === c).length;
@@ -208,21 +222,21 @@ const draw = {
     let list = sceneCat === 'fav' ? favScenes.all() : sceneCat === 'new' ? all.filter(s => library.fresh.has(s.id)) : sceneCat === 'all' ? mixed(all) : all.filter(s => s.cat === sceneCat);
     list = [...list.filter(s => library.fresh.has(s.id)), ...list.filter(s => !library.fresh.has(s.id))];
     const c = scene && credit(scene);
-    el.innerHTML = tabs + chips('cat', cats, sceneCat) + (list.length ? `<div class="grid">${list.map(s => `<div class="cell"><button class="tile" data-id="${esc(s.id)}" aria-current="${s.id === scene?.id}"><span class="pic" data-pic="${esc(s.id)}"></span><b>${esc(s.name)}</b><small>${esc(library.categories.find(x => x.id === s.cat)?.name || '')}</small></button>${library.fresh.has(s.id) ? '<span class="new">New</span>' : ''}<button class="ico heart" data-love="${esc(s.id)}" aria-pressed="${favScenes.has(s.id)}" aria-label="Favorite: ${esc(s.name)}">${icon('heart')}</button></div>`).join('')}</div>` : `<p class="empty">${sceneCat === 'fav' ? 'Press the heart on a background and it waits for you here.' : 'Nothing here right now. Check your connection.'}</p>`) +
-      (scene && c.page ? `<p class="fine">Now showing <a href="${safe(c.page)}" target="_blank" rel="noopener">${esc(scene.name)}</a> by ${esc(c.by)}, ${c.licenceUrl ? `<a href="${safe(c.licenceUrl)}" target="_blank" rel="noopener">${esc(c.licence)}</a>` : esc(c.licence)}, from ${esc(c.site)}. <button class="chip" id="hideScene">Don’t show it again</button></p>` : '') + '<p class="fine"><a href="credits.html">All credits and licences</a></p>';
+    page(box('Kind', chips('cat', cats, sceneCat)) + box(esc(cats.find(c => c[0] === sceneCat)[1]), list.length ? `<div class="grid">${list.map(s => `<div class="cell"><button class="tile" data-id="${esc(s.id)}" aria-current="${s.id === scene?.id}"><span class="pic" data-pic="${esc(s.id)}"></span><b>${esc(s.name)}</b><small>${esc(library.categories.find(x => x.id === s.cat)?.name || '')}</small></button>${library.fresh.has(s.id) ? '<span class="new">New</span>' : ''}<button class="ico heart" data-love="${esc(s.id)}" aria-pressed="${favScenes.has(s.id)}" aria-label="Favorite: ${esc(s.name)}">${icon('heart')}</button></div>`).join('')}</div>` : `<p class="empty">${sceneCat === 'fav' ? 'Press the heart on a background and it waits for you here.' : 'Nothing here right now. Check your connection.'}</p>`, ` <span>${list.length}</span>`) +
+      box('', `<div class="row"><span class="lab">Darken the picture<small>Makes the clock easier to read</small></span>${slider('dim', settings.dim, 'Darken the picture', 70)}</div>`) + (scene && c.page ? `<p class="fine">Now showing <a href="${safe(c.page)}" target="_blank" rel="noopener">${esc(scene.name)}</a> by ${esc(c.by)}, ${c.licenceUrl ? `<a href="${safe(c.licenceUrl)}" target="_blank" rel="noopener">${esc(c.licence)}</a>` : esc(c.licence)}, from ${esc(c.site)}. <button class="chip" id="hideScene">Don’t show it again</button></p>` : '') + '<p class="fine"><a href="credits.html">All credits and licences</a></p>');
     const pool = new Map(list.map(s => [s.id, s])); eyes?.disconnect();
     eyes = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { eyes.unobserve(x.target); preview(x.target, pool.get(x.target.dataset.pic)); } }), { root: el, rootMargin: '180px' });
     el.querySelectorAll('[data-pic]').forEach(p => eyes.observe(p));
   },
   sound(el) {
-    const tabs = `<div class="tabs">${[['music', 'Music'], ['nature', 'Rain and nature'], ['spotify', 'Spotify']].map(([a, b]) => `<button class="chip" data-stab="${a}" aria-pressed="${a === soundTab}">${b}</button>`).join('')}</div>`;
+const TABS = [['music', 'Music', 'note'], ['nature', 'Rain and nature', 'drop'], ['spotify', 'Spotify', 'spot']], page = x => { el.innerHTML = tabset('stab', TABS, soundTab, x); };
     if (soundTab === 'nature') {
       const lv = load('sounds', {});
-      el.innerHTML = tabs + `<p>Mix your own. They play along with the music, or alone.</p>${SOUNDS.map(([id, n]) => `<div class="row"><span class="lab">${n}</span><input type="range" data-sound="${id}" min="0" max="100" value="${lv[id] || 0}" style="--v:${lv[id] || 0}%" aria-label="${n}"></div>`).join('')}<p style="margin-top:14px"><button class="btn plain" id="quietAll">Turn all off</button></p>`; return;
+      page(box('Mix your own', `<p>They play along with the music, or alone.</p>${SOUNDS.map(([id, n]) => `<div class="row"><span class="lab">${n}</span><input type="range" data-sound="${id}" min="0" max="100" value="${lv[id] || 0}" style="--v:${lv[id] || 0}%" aria-label="${n}"></div>`).join('')}<p style="margin-top:14px"><button class="btn plain" id="quietAll">Turn all off</button></p>`)); return;
     }
-    if (soundTab === 'spotify') { drawSpotify(el, tabs); return; }
+    if (soundTab === 'spotify') { drawSpotify(page); return; }
     const list = tracksIn(settings.musicMood), isNew = t => library.fresh.has(t.id);
-    el.innerHTML = tabs + `<div class="row"><span class="lab">Volume</span>${slider('mVol', settings.musicVolume, 'Music volume')}</div><div style="height:12px"></div>${chips('mood', [['all', 'All'], ['fav', 'Favorites'], ['beats', 'Soft beats'], ['piano', 'Quiet piano'], ['ambient', 'Ambient']], settings.musicMood)}<ul class="list">${[...list.filter(isNew), ...list.filter(t => !isNew(t)), ...(settings.musicMood === 'fav' ? [] : [DRIFT])].map(t => `<li data-track="${esc(t.id)}" class="${t.id === track?.id ? 'cur' : ''}"><button class="name" data-play="${esc(t.id)}"><b>${esc(t.name)}${isNew(t) ? ' · new' : ''}</b><small>${esc(t.by)}</small></button>${t.id === 'drift' ? '' : `<button class="ico heart" data-lovet="${esc(t.id)}" aria-pressed="${favTracks.has(t.id)}" aria-label="Favorite: ${esc(t.name)}">${icon('heart')}</button><button class="ico" data-hidet="${esc(t.id)}" aria-label="Never play ${esc(t.name)}" title="Never play this">${icon('close')}</button>`}</li>`).join('')}</ul>${list.length ? '' : `<p class="empty">${settings.musicMood === 'fav' ? 'Press the heart on a track and it waits for you here.' : 'No tracks here right now.'}</p>`}<p class="fine">${track?.page && source === 'tracks' ? `Playing <a href="${safe(track.page)}" target="_blank" rel="noopener">${esc(track.name)}</a> by ${esc(track.by)}, ${esc(track.licence)}. ` : ''}<a href="credits.html">All credits and licences</a></p>`;
+    page(box('Mood', `${chips('mood', [['all', 'All'], ['fav', 'Favorites'], ['beats', 'Soft beats'], ['piano', 'Quiet piano'], ['ambient', 'Ambient']], settings.musicMood)}<div class="row"><span class="lab">Volume</span>${slider('mVol', settings.musicVolume, 'Music volume')}</div>`) + box('Tracks', `<ul class="list">${[...list.filter(isNew), ...list.filter(t => !isNew(t)), ...(settings.musicMood === 'fav' ? [] : [DRIFT])].map(t => `<li data-track="${esc(t.id)}" class="${t.id === track?.id ? 'cur' : ''}"><button class="name" data-play="${esc(t.id)}"><b>${esc(t.name)}${isNew(t) ? ' · new' : ''}</b><small>${esc(t.by)}</small></button>${t.id === 'drift' ? '' : `<button class="ico heart" data-lovet="${esc(t.id)}" aria-pressed="${favTracks.has(t.id)}" aria-label="Favorite: ${esc(t.name)}">${icon('heart')}</button><button class="ico" data-hidet="${esc(t.id)}" aria-label="Never play ${esc(t.name)}" title="Never play this">${icon('close')}</button>`}</li>`).join('')}</ul>${list.length ? '' : `<p class="empty">${settings.musicMood === 'fav' ? 'Press the heart on a track and it waits for you here.' : 'No tracks here right now.'}</p>`}`, ` <span>${list.length}</span>`) + `<p class="fine">${track?.page && source === 'tracks' ? `Playing <a href="${safe(track.page)}" target="_blank" rel="noopener">${esc(track.name)}</a> by ${esc(track.by)}, ${esc(track.licence)}. ` : ''}<a href="credits.html">All credits and licences</a></p>`);
   },
   settings(el) {
     const s = settings, p = s.pomo, sel = (id, v, o) => `<select id="${id}">${o.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('')}</select>`, sw = (id, v) => `<input type="checkbox" class="switch" role="switch" id="${id}"${v ? ' checked' : ''}>`;
@@ -231,7 +245,7 @@ const draw = {
     <h3>Pomodoro</h3>${row('pFocus', 'Focus minutes', num('pFocus', p.focus, 180))}${row('pShort', 'Short break', num('pShort', p.short, 60))}${row('pLong', 'Long break', num('pLong', p.long, 120))}${row('pRounds', 'Rounds before the long break', num('pRounds', p.rounds, 12))}${row('pAuto', 'Start the next part by itself', sw('pAuto', p.auto))}
     <h3>When time is up</h3>${row('chime', 'Sound', sel('chime', s.chime, [['bell', 'Soft bells'], ['bowl', 'Singing bowl'], ['wood', 'Wood taps'], ['none', 'No sound']]))}<div class="row"><span class="lab">Loudness</span>${slider('chimeVolume', s.chimeVolume, 'Bell loudness')}</div>${row('notify', 'Also send a notification', sw('notify', s.notify), 'When this tab is in the background')}
     <h3>Focus</h3>${row('autoFocus', 'Enter focus mode when I press Start', sw('autoFocus', s.autoFocus))}${row('awake', 'Keep the screen on while the timer runs', sw('awake', s.awake))}
-    <h3>Background</h3>${row('newScene', 'Open with', sel('newScene', s.newScene, [['daily', 'Something new each day'], ['favorites', 'One of my favorites'], ['never', 'The last one I used']]))}${row('quality', 'Video quality', sel('quality', s.quality, [['auto', 'Automatic'], ['high', 'High'], ['mid', 'Medium'], ['low', 'Light']]), 'Light saves data and battery')}
+    <h3>Background</h3>${row('newScene', 'Open with', sel('newScene', s.newScene, [['daily', 'Something new each day'], ['favorites', 'One of my favorites'], ['never', 'The last one I used']]))}${row('quality', 'Picture quality', sel('quality', s.quality, [['auto', 'Sharp for my screen'], ['best', 'Largest there is'], ['light', 'Full HD, lighter']]), 'Lighter saves data and battery')}
     <div class="row"><span class="lab">Hidden backgrounds and tracks<small>${hideScenes.count() + hideTracks.count()} hidden</small></span><button class="btn plain" id="unhide">Bring back</button></div>
     <h3>Keys</h3><p>Space start or pause · L lap · R reset · F focus · Shift F full screen · N next background · M music · W weather · T today · Esc close</p>
     <p class="fine">Your times, lists and favorites stay in this browser. There are no accounts, ads or trackers. <a href="credits.html">Credits and privacy</a></p>`;
@@ -249,19 +263,20 @@ function preview(el, s) {
   if (!s) return;
   if (s.src === 'code') { el.style.background = { aurora: 'linear-gradient(#0b1426,#1d8f6c 55%,#0a1420)', silk: 'linear-gradient(130deg,#2a2140,#a4627e,#e7a489)', glass: 'radial-gradient(circle at 30% 60%,#e59a4b 6%,transparent 18%),radial-gradient(circle at 70% 45%,#7aa7e6 5%,transparent 17%),#141526', dusk: 'linear-gradient(#201f35,#5e4155,#b57c67)' }[s.shader]; return; }
   if (s.poster) { const im = new Image(); im.alt = ''; im.onload = () => im.classList.add('ok'); im.src = s.poster; el.append(im); return; }
-  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.tabIndex = -1; v.onloadeddata = () => v.classList.add('ok'); v.src = sceneSource(s, 'low') + '#t=1'; el.append(v);
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'metadata'; v.tabIndex = -1; v.onloadeddata = () => v.classList.add('ok'); v.src = smallSource(s) + '#t=1'; el.append(v);
   const t = el.closest('.tile'); t.onpointerenter = () => v.play().catch(() => {}); t.onpointerleave = () => v.pause();
 }
 
 function drawSpotNow() { const n = $('spotNow'); if (!n) return; const s = spotify.state; n.innerHTML = s ? `<div class="row"><img src="${safe(s.image)}" alt="" width="64" height="64" style="border-radius:4px"><span class="lab"><a href="${safe(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a><small>${esc(s.by)} · on Spotify</small></span><button class="ico" data-sp="prev" aria-label="Previous">${icon('prev')}</button><button class="ico" data-sp="toggle" aria-label="Play or pause">${icon(s.playing ? 'pause' : 'play')}</button><button class="ico" data-sp="next" aria-label="Next">${icon('next')}</button></div><div class="row"><span class="lab">Volume</span>${slider('spVol', load('spotify-volume', 0.5) * 100, 'Spotify volume')}</div>` : ''; }
-async function drawSpotify(el, tabs) {
-  const link = load('spotify-link', '');
+async function drawSpotify(page) {
+  const link = load('spotify-link', ''), quiet = '<p class="fine">Spotify’s rules do not let its music mix with other sound, so the site’s own music and rain go quiet while it plays.</p>';
   if (!spotify.connected) {
-    el.innerHTML = tabs + `<h3>Play a playlist now</h3><p>Paste a Spotify link. No setup. You hear full songs if this browser is signed in to Spotify.</p><form id="embedForm" style="display:flex;gap:8px;margin:12px 0"><input class="field" id="embedIn" placeholder="https://open.spotify.com/playlist/..." aria-label="Spotify link" value="${esc(link)}"><button class="btn">Load</button></form><div id="embedBox">${embedUrl(link) ? `<iframe class="embed" title="Spotify player" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" src="${esc(embedUrl(link))}"></iframe>` : ''}</div>
-    <h3>Connect your own Spotify</h3><p>Your playlists appear here and play from the bar below. It needs Spotify Premium and a two-minute setup, once.</p><ol class="steps"><li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify’s developer dashboard</a>, sign in and press <b>Create app</b>. Any name will do.</li><li>As the Redirect URI, paste <code>${esc(redirectUri())}</code></li><li>Tick <b>Web API</b> and <b>Web Playback SDK</b>, then save.</li><li>Copy the <b>Client ID</b> and paste it here. Leave the Client secret alone, it is not needed.</li></ol><form id="spotForm" style="display:flex;gap:8px"><input class="field" id="spotIn" placeholder="Client ID" aria-label="Spotify Client ID" autocomplete="off" spellcheck="false" value="${esc(spotify.clientId)}"><button class="btn">Connect</button></form><p class="fine">Spotify’s rules do not let its music mix with other sound, so the site’s own music and rain go quiet while it plays.</p>`;
+    const paste = box('Or play one link without connecting', `<p>Paste a playlist or album link. You hear full songs if this browser is signed in to Spotify.</p><form id="embedForm" class="ask"><input class="field" id="embedIn" placeholder="https://open.spotify.com/playlist/..." aria-label="Spotify link" value="${esc(link)}"><button class="btn plain">Load</button></form><div id="embedBox">${embedUrl(link) ? `<iframe class="embed" title="Spotify player" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" src="${esc(embedUrl(link))}"></iframe>` : ''}</div>`);
+    if (spotify.hasApp) { page(box('Your own Spotify', `<p>Sign in on Spotify’s own page and your playlists appear here. Needs Spotify Premium.</p><button class="btn spotbtn" id="spotGo">${icon('spot')}Connect Spotify</button>${quiet}`) + paste); return; }
+    page(box('Your own Spotify', `<p>Your playlists appear here and play from this page. It needs Spotify Premium and a two-minute setup, once.</p><ol class="steps"><li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify’s developer dashboard</a>, sign in and press <b>Create app</b>. Any name will do.</li><li>As the Redirect URI, paste <code>${esc(redirectUri())}</code></li><li>Tick <b>Web API</b> and <b>Web Playback SDK</b>, then save.</li><li>Copy the <b>Client ID</b> and paste it here. Leave the Client secret alone, it is not needed.</li></ol><form id="spotForm" class="ask"><input class="field" id="spotIn" placeholder="Client ID" aria-label="Spotify Client ID" autocomplete="off" spellcheck="false"><button class="btn spotbtn">${icon('spot')}Connect Spotify</button></form>${quiet}`) + paste);
     return;
   }
-  el.innerHTML = tabs + '<div id="spotNow"></div><h3>Your playlists</h3><div class="spot" id="spotGrid"><p>Loading…</p></div><p style="margin-top:20px"><button class="btn plain" id="spotOff">Disconnect Spotify</button></p>'; drawSpotNow();
+  page('<div id="spotNow"></div>' + box('Your playlists', '<div class="spot" id="spotGrid"><p>Loading…</p></div>') + '<button class="btn plain" id="spotOff">Disconnect Spotify</button>'); drawSpotNow();
   try { const list = await spotify.playlists(); const g = $('spotGrid'); if (g) g.innerHTML = list.map(p => `<button data-spot="${esc(p.uri)}">${p.image ? `<img src="${safe(p.image)}" alt="" loading="lazy">` : '<span class="x"></span>'}${esc(p.name)}</button>`).join('') || '<p>No playlists in your library yet.</p>'; } catch (e) { const g = $('spotGrid'); if (g) g.innerHTML = `<p>${esc(e.message)}</p>`; }
 }
 
@@ -278,7 +293,8 @@ $('panelBody').addEventListener('click', async e => {
   if (d.id) { const s = [...library.scenes, ...favScenes.all()].find(x => x.id === d.id); show(s); if (innerWidth < 760) close(); }
   if (d.love) { const s = [...library.scenes, ...favScenes.all()].find(x => x.id === d.love); const on = favScenes.toggle(s); b.setAttribute('aria-pressed', on); if (scene?.id === s.id) $('loveScene').setAttribute('aria-pressed', on); if (sceneCat === 'fav') redraw(); }
   if (b.id === 'hideScene') { hideScenes.add(scene.id); nextScene(); redraw(); toast('Hidden. Settings can bring it back.'); }
-  if (d.weather) { set({ weather: d.weather }); weather.set(d.weather, settings.weatherAmount); redraw(); }
+  if (d.weather) { const now = { ...settings.weather }; if (now[d.weather]) delete now[d.weather]; else now[d.weather] = 50; sky(now); redraw(); el(`[data-weather="${d.weather}"]`)?.focus({ preventScroll: true }); }
+  if (b.id === 'clearSky') { sky({}); redraw(); }
   if (d.stab) { soundTab = d.stab; redraw(); }
   if (d.mood) { set({ musicMood: d.mood }); queue = []; redraw(); }
   if (d.play) { const t = d.play === 'drift' ? DRIFT : [...library.tracks, ...favTracks.all()].find(x => x.id === d.play); t.id === track?.id && playing() ? pauseMusic() : play(t); redraw(); }
@@ -291,13 +307,14 @@ $('panelBody').addEventListener('click', async e => {
   if (d.del) { tasks.splice(d.del, 1); saveTasks(); redraw(); }
   if (d.spot) { toast('Starting Spotify…'); try { await spotify.play(d.spot); } catch (x) { toast(x.message); } }
   if (d.sp) spotify[d.sp]();
+  if (b.id === 'spotGo') try { b.disabled = true; await spotify.connect(); } catch (x) { b.disabled = false; toast(x.message); }
   if (b.id === 'spotOff') { spotify.disconnect(); redraw(); toast('Spotify is disconnected and its details are gone from this browser.'); }
 });
 $('panelBody').addEventListener('input', e => {
   const t = e.target, v = +t.value;
   if (t.dataset.sound) { leaveSpotify(); setSound(t.dataset.sound, v); const s = load('sounds', {}); s[t.dataset.sound] = v; save('sounds', s); }
   if (t.id === 'mVol') { set({ musicVolume: v }); player.volume = (v / 100) ** 1.5; if (driftOn) driftLevel(v); }
-  if (t.id === 'wAmount') { set({ weatherAmount: v }); weather.set(settings.weather, v); }
+  if (t.dataset.much) { sky({ ...settings.weather, [t.dataset.much]: v }); t.style.setProperty('--v', v + '%'); }
   if (t.id === 'dim') { set({ dim: v }); look(); }
   if (t.id === 'spVol') spotify.volume(v / 100);
 });
@@ -337,16 +354,17 @@ addEventListener('keydown', e => {
   if (e.key === ' ') { if (e.target.closest('button,a') && body.classList.contains('kbd')) return; e.preventDefault(); return e.repeat || go(); }
   if (e.repeat) return;
   const k = e.key.toLowerCase();
-  const act = { l: () => timer.lap(), r: () => timer.reset(), f: () => (e.shiftKey ? full() : focus()), n: nextScene, m: () => $('playBtn').click(), w: () => { const i = WEATHER.findIndex(x => x[0] === settings.weather), n = WEATHER[(i + 1) % WEATHER.length]; set({ weather: n[0] }); weather.set(n[0], settings.weatherAmount); toast(n[0] === 'none' ? 'Weather off' : n[1]); if (panel === 'scenes') redraw(); }, t: () => open('tasks'), s: () => open('scenes'), '?': () => open('settings') }[k];
+  const act = { l: () => timer.lap(), r: () => timer.reset(), f: () => (e.shiftKey ? full() : focus()), n: nextScene, m: () => $('playBtn').click(), w: () => { const off = Object.keys(settings.weather).length > 0; sky(off ? {} : settings.weatherMix); toast(off ? 'Clear sky' : WEATHER.filter(x => settings.weather[x[0]]).map(x => x[1]).join(', ')); if (panel === 'scenes') redraw(); }, t: () => open('tasks'), s: () => open('scenes'), '?': () => open('settings') }[k];
   if (act) { e.preventDefault(); act(); }
 });
 
 /* ---------- start ---------- */
 look(); drawTimer(); drawTask(); drawMusic(); wake(); if (timer.state.running) requestAnimationFrame(frame);
-weather.set(settings.weather, settings.weatherAmount);
+sky(settings.weather);
 // Browsers only allow sound after a touch or a key, so saved rain starts with the first one.
 const saved = load('sounds', {}); if (Object.values(saved).some(Boolean)) addEventListener('pointerdown', () => Object.entries(load('sounds', {})).forEach(([k, v]) => v && setSound(k, v)), { once: true });
 (async () => {
+  try { spotify.use((await (await fetch('data/site.json')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
   const back = await spotify.finish(); if (back?.error) toast(back.error); if (back?.ok) { soundTab = 'spotify'; open('sound'); toast('Spotify is connected.'); }
   const last = load('scene', null); if (last?.item && last.day === dayKey() && settings.newScene !== 'favorites' && fits(last.item)) show(last.item);
   await loadLibrary(); if (panel) redraw();
