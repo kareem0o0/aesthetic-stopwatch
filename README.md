@@ -21,8 +21,8 @@ Run it locally with any static server, for example `python3 -m http.server`. Tes
 
 ## What is new every day
 
-1. **Nature clips and music.** Between midnight and 3 AM Cairo time a scheduled Worker (`cloud/worker/cron.js`) wakes `cloud/functions/api/refresh.js` every ten minutes. Each wake does one step: up to one new clip for each of seven nature categories from Wikimedia Commons, or up to two new tracks from the Internet Archive. Only free licences pass (CC0, public domain, CC BY, CC BY-SA). A small vision model looks at three frames of a clip and keeps only calm, good-looking ones with no people and no text. Some nights a category finds nothing good and stays as it is.
-2. **Lofi loops.** 26 hand-checked loops are queued in `scenes.json` and come out one a day from 26 December 2026 to 20 January 2027.
+1. **Nature clips and music.** Between midnight and 3 AM Cairo time a scheduled Worker (`cloud/worker/cron.js`) wakes `cloud/functions/api/refresh.js` every ten minutes. Each wake does one step: up to one new clip for each of seven nature categories from Wikimedia Commons, or up to two new tracks from the Internet Archive. Music comes only from artists named in `data/refresh.json`. Clips must be full HD or larger. Only free licences pass (CC0, public domain, CC BY, CC BY-SA). A small vision model looks at three frames of a clip and keeps only calm, good-looking ones with no people and no text. Some nights a category finds nothing good and stays as it is.
+2. **Lofi loops.** 25 hand-checked loops are queued in `scenes.json` and come out one a day from 26 December 2026 to 19 January 2027.
 3. If a source is down, the site keeps the last list it had. With nothing online at all, scenes painted by code and the sounds made on the device still work.
 
 ### Optional: new lofi loops every day after that
