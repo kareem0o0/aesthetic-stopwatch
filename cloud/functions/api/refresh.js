@@ -15,7 +15,10 @@ const tag = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-1', ne
 
 export async function onRequestPost({ request, env }) {
   if (!env.REFRESH_KEY || request.headers.get('x-refresh-key') !== env.REFRESH_KEY) return new Response('Not found', { status: 404 });
-  return Response.json({ did: await run(env) });
+  let did;
+  try { did = await run(env); } catch (e) { did = 'stopped: ' + e.message; }
+  await env.KV.put('last', JSON.stringify({ at: new Date().toISOString(), did }));
+  return Response.json({ did });
 }
 
 async function run(env) {
