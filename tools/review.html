@@ -13,6 +13,7 @@ else Object.assign(base,{generator:'search',gsrnamespace:6,gsrlimit:p.get('n')||
 for(const[k,v]of Object.entries(base))api.searchParams.set(k,v);
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),jobs=[];
 if(!p.get('pick'))g.setAttribute('aria-hidden','true');
+if(p.get('pick'))g.style.gridTemplateColumns='repeat(5,1fr)';
 const pick=p.get('pick')?.split(',').map(Number);
 try{
  const qs=(p.get('t')?[null]:(p.get('q')||'waves').split(';'));let n=0,names=[];
@@ -25,7 +26,7 @@ try{
    names.push(pg.title);const i=n++;if(pick&&!pick.includes(i))continue;
    const c=document.createElement('div');c.className='c';const box=document.createElement('div');box.setAttribute('aria-hidden','true');
    for(const f of pick||p.get('t')?[.1,.5,.9]:[0]){const im=new Image();const u=!f?v.thumburl:v.thumburl.replace(/\/(\d+px)-/,`/$1-seek%3D${Math.max(1,Math.round(Math.min(d,600)*f))}-`);jobs.push([im,u]);box.append(im)}
-   const t=document.createElement('p');t.textContent=pick?pg.title.slice(5):`${i} · ${Math.round(d)}s ${best.height}p ${Math.round((best.bandwidth||0)/1e5)/10}Mb`;if(!pick)t.setAttribute('aria-hidden','true');
+   const t=document.createElement('p');t.textContent=pick?i+' '+pg.title.slice(5):`${i} · ${Math.round(d)}s ${best.height}p ${Math.round((best.bandwidth||0)/1e5)/10}Mb`;if(!pick)t.setAttribute('aria-hidden','true');
    c.append(box,t);g.append(c)}
  }
  m.textContent=n+' usable, loading';
