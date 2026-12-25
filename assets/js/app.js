@@ -1,10 +1,11 @@
-import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=5ef9d645';
-import { createTimer, format } from './timer.js?v=5ef9d645';
-import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=5ef9d645';
-import { createStage } from './stage.js?v=5ef9d645';
-import { createWeather, WEATHER } from './weather.js?v=5ef9d645';
-import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=5ef9d645';
-import { createSpotify, embedUrl, redirectUri } from './spotify.js?v=5ef9d645';
+import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=43b140d4';
+import { pick } from './pick.js?v=43b140d4';
+import { createTimer, format } from './timer.js?v=43b140d4';
+import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=43b140d4';
+import { createStage } from './stage.js?v=43b140d4';
+import { createWeather, WEATHER } from './weather.js?v=43b140d4';
+import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=43b140d4';
+import { createSpotify, embedUrl, redirectUri } from './spotify.js?v=43b140d4';
 
 const $ = id => document.getElementById(id), body = document.body;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -66,11 +67,18 @@ function drawTimer() {
 function frame() { drawClock(); if (settings.decimals && timer.state.running && timer.state.mode === 'stopwatch' && !document.hidden) requestAnimationFrame(frame); }
 function beat() { timer.tick(); if (timer.state.running) { drawClock(); if (Date.now() - lastSave > 20000) { lastSave = Date.now(); timer.credit(); save('timer', timer.state); } } dayCheck(); }
 let lastSave = Date.now();
-try { new Worker('assets/js/tick.js?v=5ef9d645').onmessage = beat; } catch { setInterval(beat, 500); }
+try { new Worker('assets/js/tick.js?v=43b140d4').onmessage = beat; } catch { setInterval(beat, 500); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { beat(); drawClock(); requestAnimationFrame(frame); awake(); } });
 addEventListener('pagehide', () => { if (timer.state.running) timer.credit(); save('timer', timer.state); });
 
-function go() { audio(); timer.toggle(); requestAnimationFrame(frame); if (timer.state.running && settings.autoFocus) focus(true); }
+// With the setting on, the music stops with the timer and returns with it, unless you worked the music yourself in between.
+let held = false;
+function musicFollows() {
+  if (!timer.state.running) { if (settings.pauseMusic && playing()) { pauseMusic(); held = true; } return; }
+  if (held && !playing()) source === 'spotify' ? spotify.toggle() : play();
+  held = false;
+}
+function go() { audio(); timer.toggle(); musicFollows(); requestAnimationFrame(frame); if (timer.state.running && settings.autoFocus) focus(true); }
 $('goBtn').onclick = go;
 $('resetBtn').onclick = () => timer.reset();
 $('sideBtn').onclick = () => (timer.state.mode === 'pomodoro' ? timer.skip() : timer.lap());
@@ -164,24 +172,30 @@ function refill() { queue = tracksIn(settings.musicMood).slice(); for (let i = q
 let driftOn = false;
 const playing = () => source === 'spotify' ? !!spotify.state?.playing : driftOn || !player.paused;
 function play(t) {
-  leaveSpotify(); if (t) track = t; if (!track) { refill(); track = queue.shift() || DRIFT; }
+  held = false; leaveSpotify(); if (t) track = t; if (!track) { refill(); track = queue.shift() || DRIFT; }
   if (track.url === 'drift') { player.pause(); audio(); startDrift(settings.musicVolume); driftOn = true; } else { stopDrift(); driftOn = false; if (player.src !== track.url) player.src = track.url; player.volume = (settings.musicVolume / 100) ** 1.5; player.play().catch(e => { if (e.name === 'NotAllowedError') toast('Press play once more to let the browser start the music.'); }); }
   drawMusic();
 }
 function pauseMusic() { if (source === 'spotify') spotify.pause(); player.pause(); stopDrift(); driftOn = false; drawMusic(); }
 function nextTrack() { if (source === 'spotify') return spotify.next(); if (!queue.length) refill(); play(queue.shift() || track || DRIFT); }
-player.onended = nextTrack; player.onplay = player.onpause = () => drawMusic(); player.onplaying = () => { misses = 0; };
+player.loop = settings.loop; player.onended = nextTrack; player.onplay = player.onpause = () => drawMusic(); player.onplaying = () => { misses = 0; };
 player.onerror = () => { if (!player.src || track?.url === 'drift') return; if (++misses > 4) { misses = 0; toast('The music sources are not answering, so here is some made on the spot.'); return play(DRIFT); } nextTrack(); };
 function drawMusic() {
   const on = playing(), s = source === 'spotify' ? spotify.state : null, t = s || track;
   $('playBtn').innerHTML = icon(on ? 'pause' : 'play'); $('playBtn').setAttribute('aria-label', on ? 'Pause music' : 'Play music');
   $('nowName').textContent = t ? t.name : 'Music'; $('nowBy').textContent = t ? (s ? s.by + ' · Spotify' : t.by) : 'Press play for something soft';
   $('loveTrack').style.visibility = !!s || !track || track.id === 'drift' ? 'hidden' : ''; $('loveTrack').setAttribute('aria-pressed', !!track && favTracks.has(track.id));
+  $('loopBtn').setAttribute('aria-pressed', s ? !!s.loop : settings.loop);
   if ('mediaSession' in navigator && track && !s) { navigator.mediaSession.metadata = new MediaMetadata({ title: track.name, artist: track.by, album: 'Aesthetic Stopwatch' }); navigator.mediaSession.setActionHandler('nexttrack', nextTrack); }
   if (panel === 'sound') document.querySelectorAll('#panelBody [data-track]').forEach(li => li.classList.toggle('cur', li.dataset.track === track?.id));
 }
-$('playBtn').onclick = () => { if (source === 'spotify') return spotify.toggle(); playing() ? pauseMusic() : play(); };
+$('playBtn').onclick = () => { held = false; if (source === 'spotify') return spotify.toggle(); playing() ? pauseMusic() : play(); };
 $('nextBtn').onclick = nextTrack;
+$('loopBtn').onclick = async () => {
+  const on = $('loopBtn').getAttribute('aria-pressed') !== 'true'; set({ loop: on }); player.loop = on;
+  if (source === 'spotify') try { await spotify.loop(on); } catch (x) { return toast(x.message); }
+  drawMusic(); toast(on ? 'Repeating this track' : 'Repeat is off');
+};
 $('loveTrack').onclick = () => { const on = favTracks.toggle(track); $('loveTrack').setAttribute('aria-pressed', on); toast(on ? 'Saved to your favorite tracks' : 'Removed from favorites'); if (panel === 'sound') redraw(); };
 
 /* Spotify's rules do not allow its music to be mixed with other sound, so the rest goes quiet while it plays. */
@@ -242,12 +256,12 @@ const TABS = [['music', 'Music', 'note'], ['nature', 'Nature sounds', 'drop'], [
     page(box('Mood', `${chips('mood', [['all', 'All'], ['fav', 'Favorites'], ['beats', 'Soft beats'], ['piano', 'Quiet piano'], ['ambient', 'Ambient']], settings.musicMood)}<div class="row"><span class="lab">Volume</span>${slider('mVol', settings.musicVolume, 'Music volume')}</div>`) + box('Tracks', `<ul class="list">${[...list.filter(isNew), ...list.filter(t => !isNew(t)), ...(settings.musicMood === 'fav' ? [] : [DRIFT])].map(t => `<li data-track="${esc(t.id)}" class="${t.id === track?.id ? 'cur' : ''}"><button class="name" data-play="${esc(t.id)}"><b>${esc(t.name)}${isNew(t) ? ' · new' : ''}</b><small>${esc(t.by)}</small></button>${t.id === 'drift' ? '' : `<button class="ico heart" data-lovet="${esc(t.id)}" aria-pressed="${favTracks.has(t.id)}" aria-label="Favorite: ${esc(t.name)}">${icon('heart')}</button><button class="ico" data-hidet="${esc(t.id)}" aria-label="Never play ${esc(t.name)}" title="Never play this">${icon('close')}</button>`}</li>`).join('')}</ul>${list.length ? '' : `<p class="empty">${settings.musicMood === 'fav' ? 'Press the heart on a track and it waits for you here.' : 'No tracks here right now.'}</p>`}`, ` <span>${list.length}</span>`) + `<p class="fine">${track?.page && source === 'tracks' ? `Playing <a href="${safe(track.page)}" target="_blank" rel="noopener">${esc(track.name)}</a> by ${esc(track.by)}, ${esc(track.licence)}. ` : ''}<a href="credits.html">All credits and licences</a></p>`);
   },
   settings(el) {
-    const s = settings, p = s.pomo, sel = (id, v, o) => `<select id="${id}">${o.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('')}</select>`, sw = (id, v) => `<input type="checkbox" class="switch" role="switch" id="${id}"${v ? ' checked' : ''}>`;
-    const row = (id, label, ctl, small = '') => `<div class="row"><label for="${id}">${label}${small ? `<small>${small}</small>` : ''}</label>${ctl}</div>`, num = (id, v, max) => `<input class="field num" type="number" inputmode="numeric" min="1" max="${max}" id="${id}" value="${v}">`;
+    const s = settings, p = s.pomo, sel = pick, sw = (id, v) => `<input type="checkbox" class="switch" role="switch" id="${id}"${v ? ' checked' : ''}>`;
+    const row = (id, label, ctl, small = '') => `<div class="row"><label for="${id}">${label}${small ? `<small>${small}</small>` : ''}</label>${ctl}</div>`, num = (id, v, max) => `<span class="stepper"><button type="button" data-step="-1" aria-label="Less">−</button><input type="number" inputmode="numeric" min="1" max="${max}" id="${id}" value="${v}"><button type="button" data-step="1" aria-label="More">+</button></span>`;
     el.innerHTML = `<h3>Clock</h3>${row('clockFace', 'Numbers', sel('clockFace', s.clockFace, [['soft', 'Soft serif'], ['bold', 'Bold serif'], ['round', 'Round']]))}${row('clockSize', 'Size', sel('clockSize', s.clockSize, [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']]))}${row('clockPlace', 'Place', sel('clockPlace', s.clockPlace, [['middle', 'Middle'], ['corner', 'Bottom left']]), 'The corner leaves the picture clear')}${row('decimals', 'Show hundredths on the stopwatch', sw('decimals', s.decimals))}
     <h3>Pomodoro</h3>${row('pFocus', 'Focus minutes', num('pFocus', p.focus, 180))}${row('pShort', 'Short break', num('pShort', p.short, 60))}${row('pLong', 'Long break', num('pLong', p.long, 120))}${row('pRounds', 'Rounds before the long break', num('pRounds', p.rounds, 12))}${row('pAuto', 'Start the next part by itself', sw('pAuto', p.auto))}
     <h3>When time is up</h3>${row('chime', 'Sound', sel('chime', s.chime, [['bell', 'Soft bells'], ['bowl', 'Singing bowl'], ['wood', 'Wood taps'], ['none', 'No sound']]))}<div class="row"><span class="lab">Loudness</span>${slider('chimeVolume', s.chimeVolume, 'Bell loudness')}</div>${row('notify', 'Also send a notification', sw('notify', s.notify), 'When this tab is in the background')}
-    <h3>Focus</h3>${row('autoFocus', 'Enter focus mode when I press Start', sw('autoFocus', s.autoFocus))}${row('awake', 'Keep the screen on while the timer runs', sw('awake', s.awake))}
+    <h3>Focus</h3>${row('autoFocus', 'Enter focus mode when I press Start', sw('autoFocus', s.autoFocus))}${row('awake', 'Keep the screen on while the timer runs', sw('awake', s.awake))}${row('pauseMusic', 'Pause the music when I pause the timer', sw('pauseMusic', s.pauseMusic), 'It comes back when you resume')}
     <h3>Background</h3>${row('newScene', 'Open with', sel('newScene', s.newScene, [['daily', 'Something new each day'], ['favorites', 'One of my favorites'], ['never', 'The last one I used']]))}${row('quality', 'Picture quality', sel('quality', s.quality, [['auto', 'Sharp for my screen'], ['best', 'Largest there is'], ['light', 'Full HD, lighter']]), 'Lighter saves data and battery')}
     <div class="row"><span class="lab">Hidden backgrounds and tracks<small>${hideScenes.count() + hideTracks.count()} hidden</small></span><button class="btn plain" id="unhide">Bring back</button></div>
     <h3>Keys</h3><p>Space start or pause · L lap · R reset · F focus · Shift F full screen · N next background · M music · W weather · T today · Esc close</p>
@@ -308,7 +322,8 @@ $('panelBody').addEventListener('click', async e => {
   if (d.done) { const t = tasks[d.done]; t.done = !t.done; if (t.done) t.now = false; saveTasks(); redraw(); }
   if (d.now) { tasks.forEach((t, i) => { t.now = i === +d.now; }); tasks[d.now].done = false; saveTasks(); redraw(); }
   if (d.del) { tasks.splice(d.del, 1); saveTasks(); redraw(); }
-  if (d.spot) { toast('Starting Spotify…'); try { await spotify.play(d.spot); } catch (x) { toast(x.message); } }
+  if (d.step) { const i = b.parentElement.querySelector('input'); i.value = Math.min(+i.max, Math.max(1, +i.value + +d.step)); i.dispatchEvent(new Event('change', { bubbles: true })); }
+  if (d.spot) { toast('Starting Spotify…'); try { await spotify.play(d.spot); if (settings.loop) await spotify.loop(true); } catch (x) { toast(x.message); } }
   if (d.sp) spotify[d.sp]();
   if (b.id === 'spotGo') try { b.disabled = true; await spotify.connect(); } catch (x) { b.disabled = false; toast(x.message); }
   if (b.id === 'spotOff') { spotify.disconnect(); redraw(); toast('Spotify is disconnected and its details are gone from this browser.'); }
@@ -323,7 +338,7 @@ $('panelBody').addEventListener('input', e => {
 });
 $('panelBody').addEventListener('change', async e => {
   const t = e.target, id = t.id, v = t.type === 'checkbox' ? t.checked : t.value;
-  if (['clockFace', 'clockSize', 'clockPlace', 'decimals', 'chime', 'autoFocus', 'awake', 'newScene', 'quality'].includes(id)) { set({ [id]: v }); look(); drawTimer(); awake(); requestAnimationFrame(frame); }
+  if (['clockFace', 'clockSize', 'clockPlace', 'decimals', 'chime', 'autoFocus', 'awake', 'pauseMusic', 'newScene', 'quality'].includes(id)) { set({ [id]: v }); look(); drawTimer(); awake(); requestAnimationFrame(frame); }
   if (id === 'chime') chime(v, settings.chimeVolume);
   if (id === 'chimeVolume') { set({ chimeVolume: +v }); chime(settings.chime, +v); }
   if (id === 'quality' && scene) show(scene);
@@ -367,7 +382,7 @@ sky(settings.weather);
 // Browsers only allow sound after a touch or a key, so saved rain starts with the first one.
 const saved = load('sounds', {}); if (Object.values(saved).some(Boolean)) addEventListener('pointerdown', () => Object.entries(load('sounds', {})).forEach(([k, v]) => v && setSound(k, v)), { once: true });
 (async () => {
-  try { spotify.use((await (await fetch('data/site.json?v=5ef9d645')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
+  try { spotify.use((await (await fetch('data/site.json?v=43b140d4')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
   const back = await spotify.finish(); if (back?.error) toast(back.error); if (back?.ok) { soundTab = 'spotify'; open('sound'); toast('Spotify is connected.'); }
   const last = load('scene', null); if (last?.item && last.day === dayKey() && settings.newScene !== 'favorites' && fits(last.item)) show(last.item);
   await loadLibrary(); if (panel) redraw();

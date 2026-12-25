@@ -3,7 +3,7 @@
 // 2. Connect Spotify: Spotify's own sign-in page, then back here (needs Premium). The app's Client ID is public
 //    and sits in data/site.json. While that is empty, visitors can use the ID of an app of their own.
 // There is no client secret: sign-in uses PKCE, and the tokens stay in this browser.
-import { load, save, drop } from './store.js?v=5ef9d645';
+import { load, save, drop } from './store.js?v=43b140d4';
 const AUTH = 'https://accounts.spotify.com', API = 'https://api.spotify.com/v1';
 const SCOPES = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private';
 export const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, '');
@@ -66,11 +66,12 @@ export function createSpotify({ onstate, onplay }) {
         player.addListener('ready', e => { clearTimeout(t); device = e.device_id; ok(device); });
         player.addListener('not_ready', () => { device = null; });
         for (const [k, m] of [['initialization_error', 'This browser cannot play Spotify inside a page.'], ['authentication_error', 'Spotify signed you out. Connect again.'], ['account_error', 'Playing inside the page needs Spotify Premium.']]) player.addListener(k, () => { clearTimeout(t); no(new Error(m)); });
-        player.addListener('player_state_changed', s => { const c = s?.track_window?.current_track; last = c && { playing: !s.paused, name: c.name, by: c.artists.map(a => a.name).join(', '), image: c.album.images?.[0]?.url, url: 'https://open.spotify.com/track/' + (c.linked_from?.id || c.id) }; if (last?.playing) onplay?.(); onstate?.(last); });
+        player.addListener('player_state_changed', s => { const c = s?.track_window?.current_track; last = c && { playing: !s.paused, name: c.name, by: c.artists.map(a => a.name).join(', '), image: c.album.images?.[0]?.url, url: 'https://open.spotify.com/track/' + (c.linked_from?.id || c.id), loop: s.repeat_mode === 2 }; if (last?.playing) onplay?.(); onstate?.(last); });
         player.connect();
       });
     },
     async play(uri) { const d = await api.ready(); await player.activateElement?.(); await call('/me/player/play?device_id=' + d, 'PUT', uri ? { context_uri: uri } : undefined); },
+    async loop(on) { await call(`/me/player/repeat?state=${on ? 'track' : 'off'}&device_id=${device}`, 'PUT'); if (last) last.loop = on; },
     toggle: () => player?.togglePlay(), next: () => player?.nextTrack(), prev: () => player?.previousTrack(), pause: () => player?.pause(),
     volume(v) { save('spotify-volume', v); player?.setVolume(v); },
   };

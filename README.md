@@ -13,6 +13,7 @@ Stopwatch with laps, countdown, Pomodoro, moving backgrounds, music, rain and na
 | `assets/js/stage.js`, `shaders.js`, `weather.js` | Video backgrounds that cross-fade into their own loop, scenes painted by code, and the weather layer. |
 | `assets/js/ambient.js` | Rain, waves, wind, fire, stream, night and brown noise, the chimes, and "Endless drift". All made by code. |
 | `assets/js/spotify.js` | Spotify: sign-in (PKCE, no secret), player, playlists, disconnect. |
+| `assets/js/pick.js` | The drop-down menus. |
 | `data/scenes.json`, `data/tracks.json` | The hand-picked list. Made by `tools/make-scenes.py` and `tools/make-tracks.py`. |
 | `data/refresh.json` | What the nightly job looks for. |
 | `cloud/` | The nightly job, on Cloudflare's free plan. |
@@ -22,7 +23,7 @@ Run it locally with any static server, for example `python3 -m http.server`. Tes
 ## What is new every day
 
 1. **Nature clips and music.** Between midnight and 3 AM Cairo time a scheduled Worker (`cloud/worker/cron.js`) wakes `cloud/functions/api/refresh.js` every ten minutes. Each wake does one step: up to one new clip for each of seven nature categories from Wikimedia Commons, or up to two new tracks from the Internet Archive. Music comes only from artists named in `data/refresh.json`. Clips must be full HD or larger. Only free licences pass (CC0, public domain, CC BY, CC BY-SA). A small vision model looks at three frames of a clip and keeps only calm, good-looking ones with no people and no text. Some nights a category finds nothing good and stays as it is.
-2. **Lofi loops.** 22 hand-checked loops are queued in `scenes.json` and come out one a day from 26 December 2026 to 16 January 2027.
+2. **Lofi loops.** 21 hand-checked loops are queued in `scenes.json` and come out one a day from 26 December 2026 to 15 January 2027.
 3. If a source is down, the site keeps the last list it had. With nothing online at all, scenes painted by code and the sounds made on the device still work.
 
 ### Optional: new lofi loops every day after that
