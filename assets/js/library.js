@@ -1,6 +1,6 @@
 // Where the scenes and the music come from: the hand-picked list in this repo,
 // one queued loop released each day, and whatever the daily job has gathered.
-import { load, save, dayKey } from './store.js?v=e38ebe73';
+import { load, save, dayKey } from './store.js?v=dd7ab5b5';
 
 export const SERVICE = 'https://aesthetic-stopwatch.pages.dev/api/catalog';
 const plain = html => { const d = new DOMParser().parseFromString(html || '', 'text/html'); return d.body.textContent.replace(/\s+/g, ' ').trim(); };
@@ -9,7 +9,7 @@ const get = async (url, ms = 9000) => { const r = await fetch(url, { signal: Abo
 export const library = { categories: [], scenes: [], tracks: [], updated: null, fresh: new Set() };
 
 export async function loadLibrary() {
-  const [own, music, daily] = await Promise.allSettled([get('data/scenes.json?v=e38ebe73'), get('data/tracks.json?v=e38ebe73'), get(SERVICE)]);
+  const [own, music, daily] = await Promise.allSettled([get('data/scenes.json?v=dd7ab5b5'), get('data/tracks.json?v=dd7ab5b5'), get(SERVICE)]);
   if (daily.status === 'fulfilled' && daily.value.updated) save('daily', daily.value);
   const day = daily.status === 'fulfilled' && daily.value.updated ? daily.value : load('daily', { scenes: [], tracks: [] });
   const base = own.status === 'fulfilled' ? own.value : { categories: [], scenes: [{ id: 'xsilk', src: 'code', shader: 'silk', cat: 'light', name: 'Slow silk' }] };

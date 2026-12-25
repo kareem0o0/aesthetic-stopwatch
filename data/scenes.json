@@ -1357,16 +1357,6 @@
 "rate": 0.9
 },
 {
-"id": "c65fd2b32",
-"src": "commons",
-"file": "Waves crashing on rocks off Beach 4, Kalaloch Beach, Washington 01.webm",
-"cat": "water",
-"name": "Rocks at dusk",
-"start": 2.0,
-"end": 45.0,
-"rate": 0.8
-},
-{
 "id": "cdcb21069",
 "src": "commons",
 "file": "Time lapse of low clouds drifting across taiga of Russia.webm",
@@ -1485,16 +1475,6 @@
 "start": 0.0,
 "end": 9.0,
 "rate": 0.5
-},
-{
-"id": "ce666d35a",
-"src": "commons",
-"file": "Aurora 2.webm",
-"cat": "stars",
-"name": "Red aurora",
-"start": 2.0,
-"end": 95.0,
-"rate": 0.6
 },
 {
 "id": "c4903e9af",
