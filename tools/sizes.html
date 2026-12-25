@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Sizes</title></head>
+<body><p id="n">Measuring…</p><pre id="out"></pre>
+<script type="module">
+// Measures the real picture size of every Pixabay loop at each quality, and what Commons offers.
+import { resolveCommons } from '../assets/js/library.js';
+const { scenes } = await fetch('../data/scenes.json').then(r => r.json()); await resolveCommons(scenes);
+const size = url => new Promise(done => { const v = document.createElement('video'); v.preload = 'metadata'; v.muted = true; const end = x => { clearTimeout(t); v.removeAttribute('src'); v.load(); done(x); }; const t = setTimeout(() => end('slow'), 25000); v.onloadedmetadata = () => end(`${v.videoWidth}x${v.videoHeight}`); v.onerror = () => end('-'); v.src = url; });
+const px = scenes.filter(s => s.src === 'pixabay'), rows = [], line = [...px];
+await Promise.all(Array.from({ length: 6 }, async () => { while (line.length) { const s = line.shift(); const [l, m] = await Promise.all(['large', 'medium'].map(q => size(`https://cdn.pixabay.com/video/${s.path}_${q}.mp4`))); rows.push(`${s.id} ${l} ${m}`); document.getElementById('n').textContent = line.length + ' left'; } }));
+for (const s of scenes.filter(s => s.src === 'commons')) rows.push(`${s.id} C ${(s.sources || []).map(x => x.h + '@' + x.mbps).join(' ')}`);
+document.getElementById('out').textContent = rows.sort().join('\n'); document.getElementById('n').textContent = 'Done: ' + rows.length;
+</script></body></html>
