@@ -1,11 +1,11 @@
-import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=5201039c';
-import { pick } from './pick.js?v=5201039c';
-import { createTimer, format } from './timer.js?v=5201039c';
-import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=5201039c';
-import { createStage } from './stage.js?v=5201039c';
-import { createWeather, WEATHER } from './weather.js?v=5201039c';
-import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=5201039c';
-import { createSpotify, embedUrl, redirectUri } from './spotify.js?v=5201039c';
+import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=911638ad';
+import { pick } from './pick.js?v=911638ad';
+import { createTimer, format } from './timer.js?v=911638ad';
+import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=911638ad';
+import { createStage } from './stage.js?v=911638ad';
+import { createWeather, WEATHER } from './weather.js?v=911638ad';
+import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=911638ad';
+import { createSpotify, createEmbed, embedUrl, redirectUri } from './spotify.js?v=911638ad';
 
 const $ = id => document.getElementById(id), body = document.body;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -67,7 +67,7 @@ function drawTimer() {
 function frame() { drawClock(); if (settings.decimals && timer.state.running && timer.state.mode === 'stopwatch' && !document.hidden) requestAnimationFrame(frame); }
 function beat() { timer.tick(); if (timer.state.running) { drawClock(); if (Date.now() - lastSave > 20000) { lastSave = Date.now(); timer.credit(); save('timer', timer.state); } } dayCheck(); }
 let lastSave = Date.now();
-try { new Worker('assets/js/tick.js?v=5201039c').onmessage = beat; } catch { setInterval(beat, 500); }
+try { new Worker('assets/js/tick.js?v=911638ad').onmessage = beat; } catch { setInterval(beat, 500); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { beat(); drawClock(); requestAnimationFrame(frame); awake(); } });
 addEventListener('pagehide', () => { if (timer.state.running) timer.credit(); save('timer', timer.state); });
 
@@ -75,7 +75,7 @@ addEventListener('pagehide', () => { if (timer.state.running) timer.credit(); sa
 let held = false;
 function musicFollows() {
   if (!timer.state.running) { if (settings.pauseMusic && playing()) { pauseMusic(); held = true; keep(); } return; }
-  if (held && !playing()) source === 'spotify' ? spotify.toggle() : play();
+  if (held && !playing()) source === 'spotify' ? far(remote.toggle()) : play();
   held = false;
 }
 function go() { audio(); timer.toggle(); musicFollows(); requestAnimationFrame(frame); if (timer.state.running && settings.autoFocus) focus(true); }
@@ -163,23 +163,35 @@ function sky(next) { set({ weather: next, ...(Object.keys(next).length && { weat
 
 /* ---------- music ---------- */
 const favTracks = favorites('tracks'), hideTracks = hidden('tracks');
-const player = new Audio(); player.preload = 'none';
+// Three players, so one song can fade away while the next fades in, even when Next is pressed quickly.
+const decks = [0, 1, 2].map(() => Object.assign(new Audio(), { preload: 'none', url: '', from: 0, mark: null, gain: 0, timer: 0, rise: 0 }));
+let player = decks[0];
+const canFade = (player.volume = 0.5, player.volume === 0.5); // iPhones and iPads don't let a page change the volume
+const FADE = { stop: 700, start: 900, end: 6 };
+const loud = d => { d.volume = Math.sin(d.gain * Math.PI / 2) * (settings.musicVolume / 100) ** 1.5; }; decks.forEach(loud);
+function fade(d, to, ms, then) {
+  clearInterval(d.timer); const a = d.gain, t0 = performance.now(), len = canFade ? ms * Math.abs(to - a) : 0;
+  const step = () => { const k = len ? Math.min(1, (performance.now() - t0) / len) : 1; d.gain = a + (to - a) * k; loud(d); if (k === 1) { clearInterval(d.timer); then?.(); } };
+  d.timer = setInterval(step, 30); step();
+}
+// The place is noted when pause is pressed, so nothing sung during the fade is lost.
+function rest(d, ms = FADE.stop) {
+  if (d.paused) return; if (d === player && d.mark === null) d.mark = d.from || d.currentTime;
+  fade(d, 0, ms, () => { d.pause(); if (d.mark !== null && !d.from && d.readyState) d.currentTime = d.mark; });
+}
 let track = null, queue = [], source = 'tracks', misses = 0;
 const DRIFT = { id: 'drift', name: 'Endless drift', by: 'Made up as it plays, works offline', mood: 'ambient', url: 'drift' };
 const tracksIn = mood => mood === 'fav' ? favTracks.all() : library.tracks.filter(t => (mood === 'all' || t.mood === mood) && !hideTracks.has(t.id));
 function refill() { queue = tracksIn(settings.musicMood).slice(); for (let i = queue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [queue[i], queue[j]] = [queue[j], queue[i]]; } queue = [...queue.filter(t => library.fresh.has(t.id)), ...queue.filter(t => !library.fresh.has(t.id))].filter(t => t.id !== track?.id); }
-let driftOn = false, wants = false, armed = null, loaded = '', from = 0;
+let driftOn = false, wants = false, armed = null;
 // The song and its place are kept every second or so, so a refresh carries on from there.
 let kept = 0;
 function keep() {
   if (!track || source === 'spotify') return;
-  kept = Date.now(); save('song', { track, at: from || player.currentTime || 0, held });
+  kept = Date.now(); save('song', { track, at: player.mark ?? (player.from || player.currentTime || 0), held });
   try { sessionStorage.setItem('music-on', wants ? '1' : ''); } catch { /* private mode */ } // only this tab starts by itself, not a new one
 }
-function put(url, at = 0) {
-  loaded = url; from = at; player.src = url;
-  if (at) player.addEventListener('loadedmetadata', () => { if (loaded !== url || !from) return; if (at < player.duration - 2 || !isFinite(player.duration)) player.currentTime = at; from = 0; }, { once: true });
-}
+function put(d, url, at = 0) { clearInterval(d.timer); d.url = url; d.from = at; d.mark = null; d.gain = 0; loud(d); d.preload = 'auto'; d.src = url; }
 // Browsers can keep a page silent until it is touched. Then the song waits at its place for the first click or key.
 function arm() {
   if (armed) return;
@@ -191,51 +203,90 @@ function disarm() { if (!armed) return; for (const n of ['pointerup', 'keydown']
 function bringBack() {
   const last = load('song', null); if (!last?.track?.url) return;
   track = last.track; held = !!last.held; let on = false; try { on = !!sessionStorage.getItem('music-on'); } catch { /* private mode */ }
-  if (track.url !== 'drift') { player.preload = 'auto'; put(track.url, last.at); }
+  if (track.url !== 'drift') put(player, track.url, last.at);
   if (!on) return drawMusic();
   wants = true; if (track.url === 'drift') arm(); else play();
 }
-const playing = () => source === 'spotify' ? !!spotify.state?.playing : driftOn || !player.paused;
-function play(t) {
+const playing = () => source === 'spotify' ? !!remote.state?.playing : driftOn || (wants && !armed);
+const spare = url => { const free = decks.filter(d => d !== player); return free.find(d => d.paused && d.url === url) || free.find(d => d.paused) || free.sort((a, b) => a.gain - b.gain)[0]; };
+function play(t, o = {}) {
   disarm(); held = false; wants = true; leaveSpotify(); if (t) track = t; if (!track) { refill(); track = queue.shift() || DRIFT; }
-  if (track.url === 'drift') { player.pause(); audio(); startDrift(settings.musicVolume); driftOn = true; wants = true; } else {
-    stopDrift(); driftOn = false; if (loaded !== track.url) put(track.url); player.volume = (settings.musicVolume / 100) ** 1.5;
-    player.play().catch(e => { if (e.name === 'NotAllowedError' && wants) arm(); });
+  if (track.url === 'drift') { rest(player, o.out); audio(); startDrift(settings.musicVolume); driftOn = true; } else {
+    stopDrift(); driftOn = false;
+    if (player.url !== track.url || o.again) {
+      const old = player; if (old.url) { player = spare(track.url); rest(old, o.out); old.mark = null; }
+      if (player.url === track.url && player.paused && !player.error) { player.from = 0; player.mark = null; player.gain = 0; if (player.currentTime) player.currentTime = 0; } else { player.pause(); put(player, track.url); }
+    }
+    const d = player; d.mark = null; d.rise = o.rise || FADE.start; d.loop = settings.loop && !canFade;
+    if (!d.paused && d.readyState > 2) fade(d, 1, d.rise); // still fading away, so it comes back from there
+    d.play().catch(e => { if (e.name === 'NotAllowedError' && wants && d === player) arm(); });
   }
   keep(); drawMusic();
 }
-function pauseMusic() { wants = false; disarm(); if (source === 'spotify') spotify.pause(); player.pause(); stopDrift(); driftOn = false; keep(); drawMusic(); }
-function nextTrack() { if (source === 'spotify') return spotify.next(); if (!queue.length) refill(); play(queue.shift() || track || DRIFT); }
-player.loop = settings.loop; player.onended = nextTrack; player.onplay = () => { wants = true; drawMusic(); };
-player.onpause = () => { if (!player.ended && !driftOn && !leaving) { wants = false; keep(); } drawMusic(); };
-player.ontimeupdate = () => { if (!from && Date.now() - kept > 1000) keep(); };
+function pauseMusic() { wants = false; disarm(); if (source === 'spotify') remote.pause(); decks.forEach(d => rest(d)); stopDrift(); driftOn = false; keep(); drawMusic(); }
+// Spotify's songs may not be blended with others, so everything here stops before one starts.
+function silence() { wants = false; disarm(); keep(); decks.forEach(d => { if (d.paused) return; if (d === player) d.mark ??= d.from || d.currentTime; fade(d, 0, 0, () => { d.pause(); if (d.mark !== null && !d.from && d.readyState) d.currentTime = d.mark; }); }); stopDrift(); driftOn = false; }
+function nextTrack(o) { if (source === 'spotify') return far(remote.next()); if (!queue.length) refill(); play(queue.shift() || track || DRIFT, { ...o, again: true }); }
+// The last seconds of a song fade into the next one, or into its own start when it repeats. The next one is fetched a little ahead.
+const follow = o => settings.loop ? play(track, { ...o, again: true }) : nextTrack(o);
+function near(d) {
+  const left = d.duration - d.currentTime; if (!canFade || !wants || driftOn || d.from || !(d.duration > 30) || !isFinite(left)) return;
+  if (left < FADE.end) return follow({ out: Math.max(300, left * 1000 - 150), rise: 3000 });
+  if (left < 40) { if (!settings.loop && !queue.length) refill(); const u = settings.loop ? track.url : queue[0]?.url; if (u && u !== 'drift' && !decks.some(x => x !== d && x.url === u)) { const x = decks.find(x => x !== d && x.paused); if (x) put(x, u); } }
+}
 let leaving = false; addEventListener('pagehide', () => { leaving = true; keep(); }); addEventListener('pageshow', () => { leaving = false; });
-player.onplaying = () => { misses = 0; };
-player.onerror = () => {
-  if (!loaded || track?.url === 'drift') return; loaded = ''; from = 0;
-  if (!wants) return; // it was only waiting; pressing play tries again
-  if (++misses > 4) { misses = 0; toast('The music sources are not answering, so here is some made on the spot.'); return play(DRIFT); } nextTrack(); };
+for (const d of decks) {
+  d.onloadedmetadata = () => { const at = d.from; d.from = 0; if (at && (at < d.duration - 2 || !isFinite(d.duration))) d.currentTime = at; };
+  d.onplaying = () => { if (d !== player || !wants) return; misses = 0; if (d.gain < 1) fade(d, 1, d.rise); };
+  d.onended = () => { if (d === player && wants) follow(); };
+  // Something outside the page paused it, such as unplugged headphones.
+  d.onpause = () => { if (d !== player || !d.paused || d.ended || !wants || driftOn || leaving || armed) return; clearInterval(d.timer); d.gain = 0; loud(d); wants = false; keep(); drawMusic(); };
+  d.ontimeupdate = () => { if (d !== player) return; if (!d.from && Date.now() - kept > 1000) keep(); near(d); };
+  d.onerror = () => {
+    if (!d.url) return; d.url = ''; d.from = 0; d.mark = null;
+    if (d !== player || !wants || driftOn) return; // it was only waiting; pressing play tries again
+    if (++misses > 4) { misses = 0; toast('The music sources are not answering, so here is some made on the spot.'); return play(DRIFT); } nextTrack();
+  };
+}
+// Safari only lets a player start by itself after a touch has reached it once.
+addEventListener('pointerup', () => decks.forEach(d => { if (!d.url) d.load(); }), { once: true });
 function drawMusic() {
-  const on = playing(), s = source === 'spotify' ? spotify.state : null, t = s || track;
+  const on = playing(), s = source === 'spotify' ? remote.state : null, t = s || track;
   $('playBtn').innerHTML = icon(on ? 'pause' : 'play'); $('playBtn').setAttribute('aria-label', on ? 'Pause music' : 'Play music');
-  $('nowName').textContent = t ? t.name : 'Music'; $('nowBy').textContent = t ? (s ? s.by + ' · Spotify' : armed ? 'Click anywhere to carry on' : t.by) : 'Press play for something soft';
+  $('nowName').textContent = t ? t.name : 'Music'; $('nowBy').textContent = t ? (s ? (s.old ? 'Last played on Spotify' : s.by + ' · Spotify') : armed ? 'Click anywhere to carry on' : t.by) : 'Press play for something soft';
   $('loveTrack').style.visibility = !!s || !track || track.id === 'drift' ? 'hidden' : ''; $('loveTrack').setAttribute('aria-pressed', !!track && favTracks.has(track.id));
   $('loopBtn').setAttribute('aria-pressed', s ? !!s.loop : settings.loop);
-  if ('mediaSession' in navigator && track && !s) { navigator.mediaSession.metadata = new MediaMetadata({ title: track.name, artist: track.by, album: 'Aesthetic Stopwatch' }); navigator.mediaSession.setActionHandler('nexttrack', nextTrack); }
+  if ('mediaSession' in navigator && track && !s) { navigator.mediaSession.metadata = new MediaMetadata({ title: track.name, artist: track.by, album: 'Aesthetic Stopwatch' }); navigator.mediaSession.playbackState = on ? 'playing' : 'paused'; }
   if (panel === 'sound') document.querySelectorAll('#panelBody [data-track]').forEach(li => li.classList.toggle('cur', li.dataset.track === track?.id));
 }
-$('playBtn').onclick = () => { held = false; if (source === 'spotify') return spotify.toggle(); playing() ? pauseMusic() : play(); };
-$('nextBtn').onclick = nextTrack;
+$('playBtn').onclick = () => { held = false; if (source === 'spotify') return again(); playing() ? pauseMusic() : play(); };
+if ('mediaSession' in navigator) for (const [k, f] of Object.entries({ nexttrack: () => nextTrack(), play: () => { if (!playing()) $('playBtn').click(); }, pause: () => { if (playing()) $('playBtn').click(); } })) try { navigator.mediaSession.setActionHandler(k, f); } catch { /* not offered here */ }
+$('nextBtn').onclick = () => nextTrack();
 $('loopBtn').onclick = async () => {
-  const on = $('loopBtn').getAttribute('aria-pressed') !== 'true'; set({ loop: on }); player.loop = on;
-  if (source === 'spotify') try { await spotify.loop(on); } catch (x) { return toast(x.message); }
+  const on = $('loopBtn').getAttribute('aria-pressed') !== 'true'; set({ loop: on }); player.loop = on && !canFade;
+  if (source === 'spotify') try { await remote.loop(on); } catch (x) { return toast(x.message); }
   drawMusic(); toast(on ? 'Repeating this track' : 'Repeat is off');
 };
 $('loveTrack').onclick = () => { const on = favTracks.toggle(track); $('loveTrack').setAttribute('aria-pressed', on); toast(on ? 'Saved to your favorite tracks' : 'Removed from favorites'); if (panel === 'sound') redraw(); };
 
 /* Spotify's rules do not allow its music to be mixed with other sound, so the rest goes quiet while it plays. */
-const spotify = createSpotify({ onplay() { source = 'spotify'; disarm(); player.pause(); stopDrift(); driftOn = false; hush(true); }, onstate(s) { if (!s) leaveSpotify(true); else hush(s.playing); drawMusic(); if (panel === 'sound' && soundTab === 'spotify') drawSpotNow(); } });
-function leaveSpotify(silent) { if (source === 'spotify') { source = 'tracks'; if (!silent) spotify.pause(); hush(false); } }
+const heard = who => ({
+  onplay() { if (source !== 'spotify' || remote !== who()) { if (source === 'spotify') remote.pause(); else silence(); remote = who(); source = 'spotify'; save('source', who() === embed ? 'link' : 'account'); } hush(true); },
+  onstate(s) { if (remote === who()) { if (!s) leaveSpotify(true); else if (source === 'spotify') hush(s.playing); } drawMusic(); if (panel === 'sound' && soundTab === 'spotify') drawSpotNow(); },
+});
+const spotify = createSpotify(heard(() => spotify)), embed = createEmbed({ host: $('embedDock'), ...heard(() => embed) });
+let remote = spotify; // whichever of the two played last
+const far = p => Promise.resolve(p).catch(x => toast(x.message));
+// Play or pause; after a refresh it brings the last Spotify song back.
+async function again() {
+  const old = remote.state?.old; if (old) { silence(); hush(true); toast('Starting Spotify…'); if (remote === embed) { soundTab = 'spotify'; panel === 'sound' ? redraw() : open('sound'); } }
+  try { await remote.toggle(); if (old && settings.loop && remote === spotify) await spotify.loop(true); } catch (x) { hush(false); toast(x.message); }
+}
+function bringSpotify() {
+  const was = load('source', ''), who = was === 'link' ? embed : was === 'account' && spotify.connected ? spotify : null; if (!who?.state) return;
+  remote = who; source = 'spotify'; held = false; drawMusic(); if (who === spotify) spotify.ready().catch(() => {});
+}
+function leaveSpotify(silent) { if (source === 'spotify') { source = 'tracks'; save('source', ''); if (!silent) remote.pause(); hush(false); } }
 
 /* ---------- panels ---------- */
 let panel = null, opener = null, sceneCat = load('sceneCat', 'all'), sceneTab = 'scenes', soundTab = 'music';
@@ -248,8 +299,9 @@ function open(name, from, tab) {
   document.querySelectorAll('[data-panel][aria-expanded]').forEach(b => b.setAttribute('aria-expanded', b.dataset.panel === name));
   redraw(); $('panelBody').scrollTop = 0; $('panelBody').focus({ preventScroll: true });
 }
-function close() { if (!panel) return; panel = null; $('panel').hidden = true; document.querySelectorAll('[data-panel][aria-expanded]').forEach(b => b.setAttribute('aria-expanded', false)); $('panelBody').innerHTML = ''; opener?.focus?.({ preventScroll: true }); }
-const redraw = () => draw[panel]?.($('panelBody'));
+function close() { if (!panel) return; panel = null; $('panel').hidden = true; document.querySelectorAll('[data-panel][aria-expanded]').forEach(b => b.setAttribute('aria-expanded', false)); $('panelBody').innerHTML = ''; // the small Spotify player stays, so its music goes on
+  opener?.focus?.({ preventScroll: true }); }
+const redraw = () => { draw[panel]?.($('panelBody')); const on = panel === 'sound' && soundTab === 'spotify' && !spotify.connected && !!embed.list; $('embedDock').hidden = !on; if (on) embed.show(); };
 document.addEventListener('click', e => { const b = e.target.closest('[data-panel]'); if (b) open(b.dataset.panel, b, b.dataset.tab); });
 $('closePanel').onclick = close;
 $('stage').parentElement.addEventListener('pointerdown', e => { if (panel && !e.target.closest('.panel,.dock,.top,[data-panel],button,input')) close(); });
@@ -319,13 +371,20 @@ function preview(el, s) {
   const t = el.closest('.tile'); t.onpointerenter = () => v.play().catch(() => {}); t.onpointerleave = () => v.pause();
 }
 
-function drawSpotNow() { const n = $('spotNow'); if (!n) return; const s = spotify.state; n.innerHTML = s ? `<div class="row"><img src="${safe(s.image)}" alt="" width="64" height="64" style="border-radius:4px"><span class="lab"><a href="${safe(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a><small>${esc(s.by)} · on Spotify</small></span><button class="ico" data-sp="prev" aria-label="Previous">${icon('prev')}</button><button class="ico" data-sp="toggle" aria-label="Play or pause">${icon(s.playing ? 'pause' : 'play')}</button><button class="ico" data-sp="next" aria-label="Next">${icon('next')}</button></div><div class="row"><span class="lab">Volume</span>${slider('spVol', load('spotify-volume', 0.5) * 100, 'Spotify volume')}</div>` : ''; }
+const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+function drawSpotNow() {
+  const n = $('spotNow'); if (!n) return; const own = spotify.connected, s = (own ? spotify : embed).state; if (!s || (!own && !s.old)) { n.innerHTML = ''; return; }
+  const pic = s.image ? `<img src="${safe(s.image)}" alt="" width="64" height="64" style="border-radius:4px">` : '', name = `<a href="${safe(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`;
+  if (s.old) { n.innerHTML = box('Last played', `<div class="row">${pic}<span class="lab">${name}<small>${own ? esc(s.by) + ' · ' : ''}stopped at ${clock(s.at)}</small></span><button class="btn spotbtn lastbtn" data-sp="again">${icon('play')}Play again</button></div>`); return; }
+  n.innerHTML = `<div class="row">${pic}<span class="lab">${name}<small>${esc(s.by)} · on Spotify</small></span><button class="ico" data-sp="prev" aria-label="Previous">${icon('prev')}</button><button class="ico" data-sp="toggle" aria-label="Play or pause">${icon(s.playing ? 'pause' : 'play')}</button><button class="ico" data-sp="next" aria-label="Next">${icon('next')}</button></div><div class="row"><span class="lab">Volume</span>${slider('spVol', load('spotify-volume', 0.5) * 100, 'Spotify volume')}</div>`;
+}
 async function drawSpotify(page) {
   const link = load('spotify-link', ''), quiet = '<p class="fine">Spotify’s rules do not let its music mix with other sound, so the site’s own music and rain go quiet while it plays.</p>';
   if (!spotify.connected) {
-    const paste = box('Or play one link without connecting', `<p>Paste a playlist or album link. You hear full songs if this browser is signed in to Spotify.</p><form id="embedForm" class="ask"><input class="field" id="embedIn" placeholder="https://open.spotify.com/playlist/..." aria-label="Spotify link" value="${esc(link)}"><button class="btn plain">Load</button></form><div id="embedBox">${embedUrl(link) ? `<iframe class="embed" title="Spotify player" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" src="${esc(embedUrl(link))}"></iframe>` : ''}</div>`);
-    if (spotify.hasApp) { page(box('Your own Spotify', `<p>Sign in on Spotify’s own page and your playlists appear here. Needs Spotify Premium.</p><button class="btn spotbtn" id="spotGo">${icon('spot')}Connect Spotify</button>${quiet}`) + paste); return; }
-    page(box('Your own Spotify', `<p>Your playlists appear here and play from this page. It needs Spotify Premium and a two-minute setup, once.</p><ol class="steps"><li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify’s developer dashboard</a>, sign in and press <b>Create app</b>. Any name will do.</li><li>As the Redirect URI, paste <code>${esc(redirectUri())}</code></li><li>Tick <b>Web API</b> and <b>Web Playback SDK</b>, then save.</li><li>Copy the <b>Client ID</b> and paste it here. Leave the Client secret alone, it is not needed.</li></ol><form id="spotForm" class="ask"><input class="field" id="spotIn" placeholder="Client ID" aria-label="Spotify Client ID" autocomplete="off" spellcheck="false"><button class="btn spotbtn">${icon('spot')}Connect Spotify</button></form>${quiet}`) + paste);
+    const last = '<div id="spotNow"></div>', done = x => { page(last + x); drawSpotNow(); };
+    const paste = box('Or play one link without connecting', `<p>Paste a playlist or album link. You hear full songs if this browser is signed in to Spotify. It keeps playing when you close this panel.</p><form id="embedForm" class="ask"><input class="field" id="embedIn" placeholder="https://open.spotify.com/playlist/..." aria-label="Spotify link" value="${esc(link)}"><button class="btn plain">Load</button></form>`);
+    if (spotify.hasApp) { done(box('Your own Spotify', `<p>Sign in on Spotify’s own page and your playlists appear here. Needs Spotify Premium.</p><button class="btn spotbtn" id="spotGo">${icon('spot')}Connect Spotify</button>${quiet}`) + paste); return; }
+    done(box('Your own Spotify', `<p>Your playlists appear here and play from this page. It needs Spotify Premium and a two-minute setup, once.</p><ol class="steps"><li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify’s developer dashboard</a>, sign in and press <b>Create app</b>. Any name will do.</li><li>As the Redirect URI, paste <code>${esc(redirectUri())}</code></li><li>Tick <b>Web API</b> and <b>Web Playback SDK</b>, then save.</li><li>Copy the <b>Client ID</b> and paste it here. Leave the Client secret alone, it is not needed.</li></ol><form id="spotForm" class="ask"><input class="field" id="spotIn" placeholder="Client ID" aria-label="Spotify Client ID" autocomplete="off" spellcheck="false"><button class="btn spotbtn">${icon('spot')}Connect Spotify</button></form>${quiet}`) + paste);
     return;
   }
   page('<div id="spotNow"></div>' + box('Your playlists', '<div class="spot" id="spotGrid"><p>Loading…</p></div>') + '<button class="btn plain" id="spotOff">Disconnect Spotify</button>'); drawSpotNow();
@@ -335,7 +394,7 @@ async function drawSpotify(page) {
 $('panelBody').addEventListener('submit', async e => {
   e.preventDefault(); const id = e.target.id;
   if (id === 'taskForm') { const t = $('taskIn').value.trim(); if (!t) return; tasks.push({ text: t }); saveTasks(); redraw(); $('taskIn').focus(); }
-  if (id === 'embedForm') { const v = $('embedIn').value.trim(); if (!embedUrl(v)) return toast('That is not a Spotify link. Copy it from Share in Spotify.'); save('spotify-link', v); pauseMusic(); Object.keys(load('sounds', {})).forEach(k => setSound(k, 0)); redraw(); }
+  if (id === 'embedForm') { const v = $('embedIn').value.trim(); if (!embedUrl(v)) return toast('That is not a Spotify link. Copy it from Share in Spotify.'); await embed.load(v); redraw(); }
   if (id === 'spotForm') try { await spotify.connect($('spotIn').value); } catch (x) { toast(x.message); }
 });
 $('panelBody').addEventListener('click', async e => {
@@ -359,14 +418,14 @@ $('panelBody').addEventListener('click', async e => {
   if (d.del) { tasks.splice(d.del, 1); saveTasks(); redraw(); }
   if (d.step) { const i = b.parentElement.querySelector('input'); i.value = Math.min(+i.max, Math.max(1, +i.value + +d.step)); i.dispatchEvent(new Event('change', { bubbles: true })); }
   if (d.spot) { toast('Starting Spotify…'); try { await spotify.play(d.spot); if (settings.loop) await spotify.loop(true); } catch (x) { toast(x.message); } }
-  if (d.sp) spotify[d.sp]();
+  if (d.sp) { if (d.sp === 'again') { remote = spotify.connected ? spotify : embed; source = 'spotify'; again(); } else far(spotify[d.sp]()); }
   if (b.id === 'spotGo') try { b.disabled = true; await spotify.connect(); } catch (x) { b.disabled = false; toast(x.message); }
   if (b.id === 'spotOff') { spotify.disconnect(); redraw(); toast('Spotify is disconnected and its details are gone from this browser.'); }
 });
 $('panelBody').addEventListener('input', e => {
   const t = e.target, v = +t.value;
   if (t.dataset.sound) { leaveSpotify(); setSound(t.dataset.sound, v); const s = load('sounds', {}); s[t.dataset.sound] = v; save('sounds', s); }
-  if (t.id === 'mVol') { set({ musicVolume: v }); player.volume = (v / 100) ** 1.5; if (driftOn) driftLevel(v); }
+  if (t.id === 'mVol') { set({ musicVolume: v }); decks.forEach(loud); if (driftOn) driftLevel(v); }
   if (t.dataset.much) { sky({ ...settings.weather, [t.dataset.much]: v }); t.style.setProperty('--v', v + '%'); }
   if (t.id === 'dim') { set({ dim: v }); look(); }
   if (t.id === 'spVol') spotify.volume(v / 100);
@@ -415,12 +474,12 @@ addEventListener('keydown', e => {
 });
 
 /* ---------- start ---------- */
-look(); drawTimer(); drawTask(); drawMusic(); bringBack(); wake(); if (timer.state.running) requestAnimationFrame(frame);
+look(); drawTimer(); drawTask(); drawMusic(); bringBack(); bringSpotify(); wake(); if (timer.state.running) requestAnimationFrame(frame);
 sky(settings.weather);
 // Browsers only allow sound after a touch or a key, so saved rain starts with the first one.
 const saved = load('sounds', {}); if (Object.values(saved).some(Boolean)) addEventListener('pointerdown', () => Object.entries(load('sounds', {})).forEach(([k, v]) => v && setSound(k, v)), { once: true });
 (async () => {
-  try { spotify.use((await (await fetch('data/site.json?v=5201039c')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
+  try { spotify.use((await (await fetch('data/site.json?v=911638ad')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
   const back = await spotify.finish(); if (back?.error) toast(back.error); if (back?.ok) { soundTab = 'spotify'; open('sound'); toast('Spotify is connected.'); }
   const last = load('scene', null); if (last?.item && last.day === dayKey() && settings.newScene !== 'favorites' && fits(last.item)) show(last.item);
   await loadLibrary(); if (panel) redraw();
