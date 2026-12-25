@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex">
+<title>Scene review sheet</title>
+<style>body{margin:8px;font:12px/1.3 system-ui;background:#111;color:#ddd}#g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.c div{display:grid;grid-template-columns:1fr 1fr;gap:1px}.c img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#333}.c p{margin:2px 0;overflow-wrap:anywhere}pre{white-space:pre-wrap;margin:0}</style>
+<pre id="m">loading</pre><div id="g"></div>
+<script type="module">
+// Contact sheet for picking scenes by eye: ?q=search words&n=24&o=offset  or ?t=File A|File B
+const p=new URLSearchParams(location.search),m=document.getElementById('m'),g=document.getElementById('g');
+const api=new URL('https://commons.wikimedia.org/w/api.php');
+const base={action:'query',format:'json',formatversion:2,origin:'*',prop:'videoinfo',viprop:'url|size|mime|extmetadata|derivatives',viurlwidth:320,viextmetadatafilter:'LicenseShortName|Artist'};
+if(p.get('t'))Object.assign(base,{titles:p.get('t').split('|').map(x=>'File:'+x).join('|')});
+else Object.assign(base,{generator:'search',gsrnamespace:6,gsrlimit:p.get('n')||24,gsroffset:p.get('o')||0,gsrsearch:'filetype:video '+(p.get('q')||'waves')});
+for(const[k,v]of Object.entries(base))api.searchParams.set(k,v);
+try{
+ const j=await(await fetch(api)).json();const pages=(j.query?.pages||[]).sort((a,b)=>(a.index||0)-(b.index||0));let out=[];
+ pages.forEach((pg,i)=>{const v=pg.videoinfo?.[0];if(!v)return;const d=v.duration||0,lic=v.extmetadata?.LicenseShortName?.value||'?';
+  const best=(v.derivatives||[]).filter(x=>/webm/.test(x.type)&&x.height&&x.height<=1080).sort((a,b)=>b.height-a.height)[0];
+  const ok=v.width>=1280&&d>=6&&/^(cc0|cc by(-sa)? |public domain|pdm)/i.test(lic);
+  if(!ok&&!p.get('all'))return;
+  const c=document.createElement('div');c.className='c';const box=document.createElement('div');
+  for(const f of[.08,.36,.64,.92]){const im=new Image();im.src=v.thumburl.replace(/\/(\d+px)-/,`/$1-seek%3D${Math.max(1,Math.round(d*f))}-`).replace('-seek%3D','-seek%3D');im.onerror=()=>{im.onerror=null;im.src=v.thumburl};box.append(im)}
+  const t=document.createElement('p');t.textContent=`#${i} ${pg.title.slice(5)} | ${Math.round(d)}s ${v.width}x${v.height} | ${lic} | ${best?best.transcodekey+' '+Math.round((best.bandwidth||0)/1e5)/10+'Mb':'no webm'}`;
+  c.append(box,t);g.append(c);out.push(pg.title)});
+ m.textContent=`${p.get('q')||''} : ${pages.length} found, ${out.length} usable. sample thumb ${pages[0]?.videoinfo?.[0]?.thumburl}`;
+}catch(e){m.textContent='failed '+e}
+</script></html>

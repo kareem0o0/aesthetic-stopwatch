@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Music source check</title>
+<pre id="m" style="white-space:pre-wrap;font:11px monospace">loading</pre>
+<script type="module">
+const p=new URLSearchParams(location.search),q=p.get('q')||'ambient',m=document.getElementById('m');m.textContent='';
+const src={
+ ccmixter:`https://ccmixter.org/api/query?f=json&tags=${encodeURIComponent(q.replace(/ /g,','))}&limit=8&sort=rank&reqtags=instrumental`,
+ openverse:`https://api.openverse.org/v1/audio/?q=${encodeURIComponent(q)}&license=by,by-sa,cc0&category=music&page_size=8`,
+ archive:`https://archive.org/advancedsearch.php?q=${encodeURIComponent(`mediatype:audio AND subject:(${q}) AND licenseurl:(*by/4.0* OR *by/3.0* OR *zero* OR *by-sa*)`)}&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=licenseurl&fl[]=downloads&sort[]=downloads+desc&rows=8&output=json`};
+for(const[k,u]of Object.entries(src))fetch(u).then(async r=>{const t=await r.text();m.textContent+=`\n== ${k} ${r.status}\n${t.slice(0,p.get('l')||1800)}\n`}).catch(e=>m.textContent+=`\n== ${k} FAILED ${e}\n`);
+</script></html>
