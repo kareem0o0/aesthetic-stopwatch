@@ -4,6 +4,7 @@ C = Wikimedia Commons clip: file title | category | name | start | end | speed
 """
 import json, pathlib
 # Full HD on paper but soft, blocky or pixel art when seen on a big screen.
+left_out = []  # the nightly job never brings these back
 SOFT = {"331618","319697","330218","315076","287273","337111","130876","293932","247657","377387","360124","300904","248092",
  "96369e12","d2495653","f2d36f27","863c008e","32aa8d30","dc164469","94208f93","6e8e7cdb","ed6aa2ce","8d000e80","d1588889","1ca0e1df","e5f6c741","65fd2b32","e666d35a"}
 SIZES = json.loads((pathlib.Path(__file__).parent/"sizes.json").read_text())  # real sizes, measured with tools/sizes.html
@@ -154,12 +155,14 @@ for i,s in enumerate(order): s["q"]=i+1
 for l in C.strip().splitlines():
     t,cat,name,a,b,r=l.split('|')
     import hashlib
-    if hashlib.md5(t.encode()).hexdigest()[:8] in SOFT: continue
+    if hashlib.md5(t.encode()).hexdigest()[:8] in SOFT:
+        left_out.append(t); continue
     scenes.append({"id":"c"+hashlib.md5(t.encode()).hexdigest()[:8],"src":"commons","file":t,"cat":cat,"name":name,"start":float(a),"end":float(b),"rate":float(r)})
 for i,n in (("aurora","Aurora, painted by code"),("silk","Slow silk"),("glass","Rain on glass, painted by code"),("dusk","Plain dusk")):
     scenes.append({"id":"x"+i,"src":"code","shader":i,"cat":"light","name":n})
 out={"queueStart":"2026-12-26","categories":[{"id":a,"name":b,"accent":c} for a,b,c in CATS],"scenes":scenes}
 root=pathlib.Path(__file__).resolve().parent.parent
+out["leftOut"] = left_out
 (root/"data/scenes.json").write_text(json.dumps(out,ensure_ascii=False,indent=0),encoding="utf-8")
 from collections import Counter
 print(len(scenes),len(order),Counter(s["cat"] for s in scenes))

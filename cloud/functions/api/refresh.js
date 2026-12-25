@@ -53,6 +53,8 @@ const wiki = async q => { const u = new URL('https://commons.wikimedia.org/w/api
 
 // File names first (from a Commons category, or a search where no category fits), then details for thirty of them.
 async function commons(what, env, seen) {
+  const mine = await (await get(SITE + 'data/scenes.json')).json(); // hand-picked or turned down already
+  for (const t of [...mine.scenes.map(x => x.file).filter(Boolean), ...(mine.leftOut || [])]) seen.add('File:' + t.replace(/_/g, ' '));
   const q = pick([...(what.in || []), ...(what.q || [])]), shelf = (what.in || []).includes(q);
   let names = [];
   for (let i = 0; i < 4 && !names.length; i++) try {
