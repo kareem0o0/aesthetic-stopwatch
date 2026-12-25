@@ -1,11 +1,11 @@
-import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=9141eb4e';
-import { pick } from './pick.js?v=9141eb4e';
-import { createTimer, format } from './timer.js?v=9141eb4e';
-import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=9141eb4e';
-import { createStage } from './stage.js?v=9141eb4e';
-import { createWeather, WEATHER } from './weather.js?v=9141eb4e';
-import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=9141eb4e';
-import { createSpotify, createEmbed, embedUrl, redirectUri } from './spotify.js?v=9141eb4e';
+import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=991887c0';
+import { pick } from './pick.js?v=991887c0';
+import { createTimer, format } from './timer.js?v=991887c0';
+import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=991887c0';
+import { createStage } from './stage.js?v=991887c0';
+import { createWeather, WEATHER } from './weather.js?v=991887c0';
+import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=991887c0';
+import { createSpotify, createEmbed, embedUrl, redirectUri } from './spotify.js?v=991887c0';
 
 const $ = id => document.getElementById(id), body = document.body;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -67,7 +67,7 @@ function drawTimer() {
 function frame() { drawClock(); if (settings.decimals && timer.state.running && timer.state.mode === 'stopwatch' && !document.hidden) requestAnimationFrame(frame); }
 function beat() { timer.tick(); if (timer.state.running) { drawClock(); if (Date.now() - lastSave > 20000) { lastSave = Date.now(); timer.credit(); save('timer', timer.state); } } dayCheck(); }
 let lastSave = Date.now();
-try { new Worker('assets/js/tick.js?v=9141eb4e').onmessage = beat; } catch { setInterval(beat, 500); }
+try { new Worker('assets/js/tick.js?v=991887c0').onmessage = beat; } catch { setInterval(beat, 500); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { beat(); drawClock(); requestAnimationFrame(frame); awake(); } });
 addEventListener('pagehide', () => { if (timer.state.running) timer.credit(); save('timer', timer.state); });
 
@@ -271,20 +271,24 @@ $('loveTrack').onclick = () => { const on = favTracks.toggle(track); $('loveTrac
 
 /* Spotify's rules do not allow its music to be mixed with other sound, so the rest goes quiet while it plays. */
 const heard = who => ({
-  onplay() { if (source !== 'spotify' || remote !== who()) { if (source === 'spotify') remote.pause(); else silence(); remote = who(); source = 'spotify'; save('source', who() === embed ? 'link' : 'account'); } hush(true); },
+  onfail: oops,
+  onplay() { if (trouble) { trouble = ''; drawSpotNow(); } if (source !== 'spotify' || remote !== who()) { if (source === 'spotify') remote.pause(); else silence(); remote = who(); source = 'spotify'; save('source', who() === embed ? 'link' : 'account'); } hush(true); },
   onstate(s) { if (remote === who()) { if (!s) leaveSpotify(true); else if (source === 'spotify') hush(s.playing); } drawMusic(); if (panel === 'sound' && soundTab === 'spotify') drawSpotNow(); },
 });
 const spotify = createSpotify(heard(() => spotify)), embed = createEmbed({ host: $('embedDock'), ...heard(() => embed) });
 let remote = spotify; // whichever of the two played last
-const far = p => Promise.resolve(p).catch(x => toast(x.message));
+// What went wrong stays readable in the Spotify tab, because a passing message is easy to miss.
+let trouble = '';
+function oops(text) { trouble = text; if (panel === 'sound' && soundTab === 'spotify') { if (spotify.connected === !!$('spotOff')) drawSpotNow(); else redraw(); $('panelBody').scrollTop = 0; } else toast(text); }
+const far = p => Promise.resolve(p).catch(x => oops(x.message));
 // Play or pause; after a refresh it brings the last Spotify song back.
 async function again() {
   const old = remote.state?.old; if (old) { silence(); hush(true); toast('Starting Spotify…'); if (remote === embed) { soundTab = 'spotify'; panel === 'sound' ? redraw() : open('sound'); } }
-  try { await remote.toggle(); if (old && settings.loop && remote === spotify) await spotify.loop(true); } catch (x) { hush(false); toast(x.message); }
+  try { await remote.toggle(); if (old && settings.loop && remote === spotify) await spotify.loop(true); } catch (x) { hush(false); soundTab = 'spotify'; if (panel !== 'sound') open('sound'); oops(x.message); }
 }
 function bringSpotify() {
-  const was = load('source', ''), who = was === 'link' ? embed : was === 'account' && spotify.connected ? spotify : null; if (!who?.state) return;
-  remote = who; source = 'spotify'; held = false; drawMusic(); if (who === spotify) spotify.ready().catch(() => {});
+  const was = load('source', ''), who = was === 'link' ? embed : was === 'account' ? spotify : null; if (!who?.state) return;
+  remote = who; source = 'spotify'; held = false; drawMusic(); if (who === spotify && spotify.connected) spotify.ready().catch(() => {});
 }
 function leaveSpotify(silent) { if (source === 'spotify') { source = 'tracks'; save('source', ''); if (!silent) remote.pause(); hush(false); } }
 
@@ -373,10 +377,10 @@ function preview(el, s) {
 
 const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 function drawSpotNow() {
-  const n = $('spotNow'); if (!n) return; const own = spotify.connected, s = (own ? spotify : embed).state; if (!s || (!own && !s.old)) { n.innerHTML = ''; return; }
+  const n = $('spotNow'); if (!n) return; const own = spotify.connected, s = (own ? spotify : embed).state, bad = trouble ? `<section class="box bad" role="alert"><h3>What went wrong</h3><p>${esc(trouble)}</p></section>` : ''; if (!s || (!own && !s.old)) { n.innerHTML = bad; return; }
   const pic = s.image ? `<img src="${safe(s.image)}" alt="" width="64" height="64" style="border-radius:4px">` : '', name = `<a href="${safe(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`;
-  if (s.old) { n.innerHTML = box('Last played', `<div class="row">${pic}<span class="lab">${name}<small>${own ? esc(s.by) + ' · ' : ''}stopped at ${clock(s.at)}</small></span><button class="btn spotbtn lastbtn" data-sp="again">${icon('play')}Play again</button></div>`); return; }
-  n.innerHTML = `<div class="row">${pic}<span class="lab">${name}<small>${esc(s.by)} · on Spotify</small></span><button class="ico" data-sp="prev" aria-label="Previous">${icon('prev')}</button><button class="ico" data-sp="toggle" aria-label="Play or pause">${icon(s.playing ? 'pause' : 'play')}</button><button class="ico" data-sp="next" aria-label="Next">${icon('next')}</button></div><div class="row"><span class="lab">Volume</span>${slider('spVol', load('spotify-volume', 0.5) * 100, 'Spotify volume')}</div>`;
+  if (s.old) { n.innerHTML = bad + box('Last played', `<div class="row">${pic}<span class="lab">${name}<small>${own ? esc(s.by) + ' · ' : ''}stopped at ${clock(s.at)}</small></span><button class="btn spotbtn lastbtn" data-sp="again">${icon('play')}Play again</button></div>`); return; }
+  n.innerHTML = bad + `<div class="row">${pic}<span class="lab">${name}<small>${esc(s.by)} · on Spotify</small></span><button class="ico" data-sp="prev" aria-label="Previous">${icon('prev')}</button><button class="ico" data-sp="toggle" aria-label="Play or pause">${icon(s.playing ? 'pause' : 'play')}</button><button class="ico" data-sp="next" aria-label="Next">${icon('next')}</button></div><div class="row"><span class="lab">Volume</span>${slider('spVol', load('spotify-volume', 0.5) * 100, 'Spotify volume')}</div>`;
 }
 async function drawSpotify(page) {
   const link = load('spotify-link', ''), quiet = '<p class="fine">Spotify’s rules do not let its music mix with other sound, so the site’s own music and rain go quiet while it plays.</p>';
@@ -384,18 +388,18 @@ async function drawSpotify(page) {
     const last = '<div id="spotNow"></div>', done = own => { page(last + (embed.list ? paste + own : own + paste)); drawSpotNow(); };
     const paste = box(embed.list ? 'Playing from a link' : 'Or play one link without connecting', `<p>Paste a playlist or album link. You hear full songs if this browser is signed in to Spotify. It keeps playing when you close this panel.</p><form id="embedForm" class="ask"><input class="field" id="embedIn" placeholder="https://open.spotify.com/playlist/..." aria-label="Spotify link" value="${esc(link)}"><button class="btn plain">Load</button></form>`);
     if (spotify.hasApp) { done(box('Your own Spotify', `<p>Sign in on Spotify’s own page and your playlists appear here. Needs Spotify Premium.</p><button class="btn spotbtn" id="spotGo">${icon('spot')}Connect Spotify</button>${quiet}`)); return; }
-    done(box('Your own Spotify', `<p>Your playlists appear here and play from this page. It needs Spotify Premium and a two-minute setup, once.</p><ol class="steps"><li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify’s developer dashboard</a>, sign in and press <b>Create app</b>. Any name will do.</li><li>As the Redirect URI, paste <code>${esc(redirectUri())}</code></li><li>Tick <b>Web API</b> and <b>Web Playback SDK</b>, then save.</li><li>Copy the <b>Client ID</b> and paste it here. Leave the Client secret alone, it is not needed.</li></ol><form id="spotForm" class="ask"><input class="field" id="spotIn" placeholder="Client ID" aria-label="Spotify Client ID" autocomplete="off" spellcheck="false"><button class="btn spotbtn">${icon('spot')}Connect Spotify</button></form>${quiet}`));
+    done(box('Your own Spotify', `<p>Your playlists appear here and play from this page. It needs Spotify Premium and a two-minute setup, once.</p><ol class="steps"><li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify’s developer dashboard</a>, sign in and press <b>Create app</b>. Any name and description will do.</li><li>As the Redirect URI, paste this with its last slash, then press Add: <code>${esc(redirectUri())}</code></li><li>Tick <b>Web API</b> and <b>Web Playback SDK</b>, then save.</li><li>Copy the <b>Client ID</b> and paste it here. Leave the Client secret alone, it is not needed.</li></ol><form id="spotForm" class="ask"><input class="field" id="spotIn" placeholder="Client ID" aria-label="Spotify Client ID" autocomplete="off" spellcheck="false" value="${esc(spotify.ownId)}"><button class="btn spotbtn">${icon('spot')}Connect Spotify</button></form>${quiet}`));
     return;
   }
   page('<div id="spotNow"></div>' + box('Your playlists', '<div class="spot" id="spotGrid"><p>Loading…</p></div>') + '<button class="btn plain" id="spotOff">Disconnect Spotify</button>'); drawSpotNow();
-  try { const list = await spotify.playlists(); const g = $('spotGrid'); if (g) g.innerHTML = list.map(p => `<button data-spot="${esc(p.uri)}">${p.image ? `<img src="${safe(p.image)}" alt="" loading="lazy">` : '<span class="x"></span>'}${esc(p.name)}</button>`).join('') || '<p>No playlists in your library yet.</p>'; } catch (e) { const g = $('spotGrid'); if (g) g.innerHTML = `<p>${esc(e.message)}</p>`; }
+  try { const list = await spotify.playlists(); const g = $('spotGrid'); if (g) g.innerHTML = list.map(p => `<button data-spot="${esc(p.uri)}">${p.image ? `<img src="${safe(p.image)}" alt="" loading="lazy">` : '<span class="x"></span>'}${esc(p.name)}</button>`).join('') || '<p>No playlists in your library yet.</p>'; } catch (e) { if (!spotify.connected) return oops(e.message); const g = $('spotGrid'); if (g) g.innerHTML = `<p>${esc(e.message)}</p>`; }
 }
 
 $('panelBody').addEventListener('submit', async e => {
   e.preventDefault(); const id = e.target.id;
   if (id === 'taskForm') { const t = $('taskIn').value.trim(); if (!t) return; tasks.push({ text: t }); saveTasks(); redraw(); $('taskIn').focus(); }
-  if (id === 'embedForm') { const v = $('embedIn').value.trim(); if (!embedUrl(v)) return toast('That is not a Spotify link. Copy it from Share in Spotify.'); await embed.load(v); redraw(); }
-  if (id === 'spotForm') try { await spotify.connect($('spotIn').value); } catch (x) { toast(x.message); }
+  if (id === 'embedForm') { const v = $('embedIn').value.trim(); if (!embedUrl(v)) return toast('That is not a Spotify link. Copy it from Share in Spotify.'); trouble = ''; embed.load(v); redraw(); }
+  if (id === 'spotForm') try { await spotify.connect($('spotIn').value); } catch (x) { oops(x.message); }
 });
 $('panelBody').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
@@ -417,10 +421,10 @@ $('panelBody').addEventListener('click', async e => {
   if (d.now) { tasks.forEach((t, i) => { t.now = i === +d.now; }); tasks[d.now].done = false; saveTasks(); redraw(); }
   if (d.del) { tasks.splice(d.del, 1); saveTasks(); redraw(); }
   if (d.step) { const i = b.parentElement.querySelector('input'); i.value = Math.min(+i.max, Math.max(1, +i.value + +d.step)); i.dispatchEvent(new Event('change', { bubbles: true })); }
-  if (d.spot) { toast('Starting Spotify…'); try { await spotify.play(d.spot); if (settings.loop) await spotify.loop(true); } catch (x) { toast(x.message); } }
+  if (d.spot) { toast('Starting Spotify…'); try { await spotify.play(d.spot); if (settings.loop) await spotify.loop(true); } catch (x) { oops(x.message); } }
   if (d.sp) { if (d.sp === 'again') { remote = spotify.connected ? spotify : embed; source = 'spotify'; again(); } else far(spotify[d.sp]()); }
-  if (b.id === 'spotGo') try { b.disabled = true; await spotify.connect(); } catch (x) { b.disabled = false; toast(x.message); }
-  if (b.id === 'spotOff') { spotify.disconnect(); redraw(); toast('Spotify is disconnected and its details are gone from this browser.'); }
+  if (b.id === 'spotGo') try { b.disabled = true; await spotify.connect(); } catch (x) { b.disabled = false; oops(x.message); }
+  if (b.id === 'spotOff') { trouble = ''; spotify.disconnect(); redraw(); toast('Spotify is disconnected and its details are gone from this browser.'); }
 });
 $('panelBody').addEventListener('input', e => {
   const t = e.target, v = +t.value;
@@ -479,8 +483,9 @@ sky(settings.weather);
 // Browsers only allow sound after a touch or a key, so saved rain starts with the first one.
 const saved = load('sounds', {}); if (Object.values(saved).some(Boolean)) addEventListener('pointerdown', () => Object.entries(load('sounds', {})).forEach(([k, v]) => v && setSound(k, v)), { once: true });
 (async () => {
-  try { spotify.use((await (await fetch('data/site.json?v=9141eb4e')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
-  const back = await spotify.finish(); if (back?.error) toast(back.error); if (back?.ok) { soundTab = 'spotify'; open('sound'); toast('Spotify is connected.'); }
+  try { spotify.use((await (await fetch('data/site.json?v=991887c0')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
+  addEventListener('pageshow', e => { const b = e.persisted && spotify.unfinished(); if (b) { soundTab = 'spotify'; trouble = b.error; panel === 'sound' ? redraw() : open('sound'); } }); // the Back button from Spotify
+  const back = await spotify.finish(); if (back?.error) { soundTab = 'spotify'; trouble = back.error; if (panel !== 'sound') open('sound'); else redraw(); } if (back?.ok) { trouble = ''; soundTab = 'spotify'; open('sound'); toast('Spotify is connected.'); }
   const last = load('scene', null); if (last?.item && last.day === dayKey() && settings.newScene !== 'favorites' && fits(last.item)) show(last.item);
   await loadLibrary(); if (panel) redraw();
   // A scene taken off the list since (too soft for a big screen, or gone from its source) isn't kept.
