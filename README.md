@@ -17,7 +17,7 @@ Stopwatch with laps, countdown, Pomodoro, moving backgrounds, music, rain and na
 | `data/refresh.json` | What the nightly job looks for. |
 | `cloud/` | The nightly job, on Cloudflare's free plan. |
 
-Run it locally with any static server, for example `python3 -m http.server`. Tests: `npm test` (Node 20 or newer, nothing to install).
+Run it locally with any static server, for example `python3 -m http.server`. Tests: `npm test` (Node 20 or newer, nothing to install). Before pushing a change to the page, run `npm run stamp`, so browsers never mix old and new files.
 
 ## What is new every day
 
