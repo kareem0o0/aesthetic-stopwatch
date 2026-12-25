@@ -50,7 +50,7 @@ async function run(env) {
 
 const wiki = async q => { const u = new URL('https://commons.wikimedia.org/w/api.php'); for (const [k, v] of Object.entries({ action: 'query', format: 'json', formatversion: 2, ...q })) u.searchParams.set(k, v); const j = await (await get(u)).json(); if (j.error) throw new Error('Commons says ' + j.error.code); return j.query || {}; };
 
-// File names first (from a Commons category, or a search where no category fits), then details for twenty of them.
+// File names first (from a Commons category, or a search where no category fits), then details for thirty of them.
 async function commons(what, env, seen) {
   const q = pick([...(what.in || []), ...(what.q || [])]), shelf = (what.in || []).includes(q);
   let names = [];
@@ -59,7 +59,7 @@ async function commons(what, env, seen) {
   } catch (e) { if (i === 3) throw e; await new Promise(r => setTimeout(r, 2500 * (i + 1))); }
   names = mix((names || []).map(x => x.title).filter(t => /\.(webm|ogv|mpe?g)$/i.test(t) && !seen.has(t) && !NOT_CALM.test(t)));
   if (!names.length) return { note: `${q}, nothing left there`, items: [] };
-  const pages = (await wiki({ titles: names.slice(0, 20).join('|'), prop: 'videoinfo', viprop: 'url|size|mime|extmetadata|derivatives', viurlwidth: 500, viextmetadatafilter: 'LicenseShortName|LicenseUrl|Artist' })).pages || [];
+  const pages = (await wiki({ titles: names.slice(0, 30).join('|'), prop: 'videoinfo', viprop: 'url|size|mime|extmetadata|derivatives', viurlwidth: 500, viextmetadatafilter: 'LicenseShortName|LicenseUrl|Artist' })).pages || [];
   const list = mix(pages.filter(p => { const v = p.videoinfo?.[0], ok = v && FREE.test(v.extmetadata?.LicenseShortName?.value || '') && v.width >= 1280 && v.width > v.height && v.duration >= 8 && v.duration < 900 && (v.derivatives || []).some(d => /webm/.test(d.type) && d.height >= 720 && d.height <= 1080); if (!ok) seen.add(p.title); return ok; }));
   let looked = 0;
   for (const p of list.slice(0, 5)) {

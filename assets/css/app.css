@@ -177,7 +177,7 @@ input[type=range]::-moz-range-thumb{width:19px;height:19px;border:0;border-radiu
 .chrome{transition:opacity .5s ease,visibility .5s}
 .focus .chrome{opacity:0;visibility:hidden;pointer-events:none}
 .focus .leave{display:block}
-.idle .chrome,.idle .leave,.idle.focus .controls{opacity:0;pointer-events:none}
+.idle .chrome,.idle .leave,.idle.focus .controls,.focus .task.blank{opacity:0;pointer-events:none}
 .controls{transition:opacity .5s}
 .idle{cursor:none}
 body:focus-within.kbd .chrome{opacity:1;pointer-events:auto}

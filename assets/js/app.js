@@ -90,7 +90,7 @@ $('extra').addEventListener('keydown', e => { if (e.target.id === 'mins' && e.ke
 let tasks = load('tasks', []);
 const pending = () => (timer.state.running && timer.isStudy() ? Math.max(0, Math.min(timer.elapsed(), timer.target()) - timer.state.logged) : 0);
 function drawToday() { const t = (log[dayKey()] || 0) + pending(); $('todayTime').textContent = human(t); }
-function drawTask() { const t = tasks.find(x => x.now && !x.done) || tasks.find(x => !x.done); $('taskLine').textContent = t ? t.text : tasks.length ? 'All done for today' : 'What are you studying?'; }
+function drawTask() { const t = tasks.find(x => x.now && !x.done) || tasks.find(x => !x.done); $('taskLine').textContent = t ? t.text : tasks.length ? 'All done for today' : 'What are you studying?'; $('taskLine').classList.toggle('blank', !t); }
 const saveTasks = () => { save('tasks', tasks); drawTask(); };
 
 /* ---------- backgrounds ---------- */

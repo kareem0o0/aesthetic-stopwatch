@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /aesthetic-stopwatch/tools/
-Sitemap: https://kareem0o0.github.io/aesthetic-stopwatch/sitemap.xml
