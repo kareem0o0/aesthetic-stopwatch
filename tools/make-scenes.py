@@ -3,6 +3,8 @@ P = Pixabay loop: path | category | name | author | length | flags (t = tall, q 
 C = Wikimedia Commons clip: file title | category | name | start | end | speed
 """
 import json, pathlib
+# Full HD on paper but soft, blocky or pixel art when seen on a big screen.
+SOFT = {"331618","319697","330218","315076","287273","337111","130876","293932","247657"}
 SIZES = json.loads((pathlib.Path(__file__).parent/"sizes.json").read_text())  # real sizes, measured with tools/sizes.html
 CATS = [
  ("lofi","Lofi rooms","#ffc98a"),("rain","Rainy windows","#a9c8ff"),("pets","Sleepy cats & dogs","#ffd0a6"),
@@ -135,6 +137,7 @@ scenes=[]; q=0
 for l in P.strip().splitlines():
     path,cat,name,by,n,f=l.split('|'); pid=path.split('/')[-1].split('-')[0]
     z=SIZES.get(pid,{})
+    if pid in SOFT: continue
     if not any(w*h >= 1920*1080*.97 for w,h in z.values()): print("left out, not sharp enough:",name); continue
     s={"id":"p"+pid,"src":"pixabay","path":path,"cat":cat,"name":name,"by":by,"len":int(n),"sizes":z}
     if 't' in f: s["tall"]=True

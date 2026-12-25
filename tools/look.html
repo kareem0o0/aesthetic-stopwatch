@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Look closely</title><style>body{margin:0;background:#111;color:#fff;font:13px system-ui;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}figure{margin:0;position:relative;height:326px;overflow:hidden}figcaption{position:absolute;left:0;bottom:0;background:#000b;padding:2px 6px}video{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}</style></head><body>
 <script type="module">
 // Nine backgrounds at a time, the middle of each at the size it has on a full HD screen (?from=0&w=1920&cat=).
-import { resolveCommons, sceneSource, sizes } from '../assets/js/library.js';
+import { resolveCommons, sceneSource, sizes } from '../assets/js/library.js?look=2';
 const q = new URLSearchParams(location.search), W = +q.get('w') || 1920, from = +q.get('from') || 0;
 let { scenes } = await fetch('../data/scenes.json').then(r => r.json()); await resolveCommons(scenes);
-if (q.has('cat')) scenes = scenes.filter(s => s.cat === q.get('cat')); if (q.has('src')) scenes = scenes.filter(s => s.src === q.get('src')); if (q.has('max')) scenes = scenes.filter(s => { const z = sizes(s).at(-1); return z && z.h * z.w <= 1920 * 1080 * 1.01; });
+if (q.has('cat')) scenes = scenes.filter(s => s.cat === q.get('cat')); if (q.has('src')) scenes = scenes.filter(s => s.src === q.get('src')); if (q.has('min')) scenes = scenes.filter(s => { const z = sizes(s).at(-1); return z && z.h * z.w > 1920 * 1080 * 1.01; }); if (q.has('max')) scenes = scenes.filter(s => { const z = sizes(s).at(-1); return z && z.h * z.w <= 1920 * 1080 * 1.01; });
 for (const s of scenes.filter(s => s.src !== 'code').slice(from, from + 9)) { const f = document.createElement('figure'), v = document.createElement('video'), u = sceneSource(s, 'auto', { w: W, h: W * 9 / 16 }); v.muted = true; v.preload = 'auto'; v.src = u + '#t=' + ((s.start || 0) + 2); v.style.width = (s.tall ? W * 0.5625 : W) + 'px'; const c = document.createElement('figcaption'); v.onloadedmetadata = () => { c.textContent = `${s.id} ${s.name} ${v.videoWidth}x${v.videoHeight}`; }; c.textContent = s.id + ' ' + s.name; f.append(v, c); document.body.append(f); }
 </script></body></html>
