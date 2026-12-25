@@ -20,8 +20,8 @@ export function createTimer({ now = Date.now, state, options } = {}) {
   function credit(t = now()) {
     const total = Math.min(elapsed(t), target());
     const fresh = total - s.logged;
+    s.logged = total; // before telling anyone, so nobody counts it twice
     if (fresh > 0 && isStudy()) emit('study', { ms: fresh, at: t });
-    s.logged = total;
   }
   function clear() { s.banked = 0; s.startedAt = 0; s.running = false; s.laps = []; s.done = false; s.logged = 0; }
 

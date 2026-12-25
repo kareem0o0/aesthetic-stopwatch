@@ -34,3 +34,10 @@ test('no study time is counted for breaks', () => {
   const { T, go, log } = rig({ mode: 'pomodoro', phase: 'short' }); T.start(); go(2 * M); T.pause(); assert.deepEqual(log, []);
 });
 test('format', () => { assert.equal(format(3661000).main, '1:01:01'); assert.equal(format(59999, { up: true }).main, '01:00'); assert.equal(format(1234, { decimals: true }).dec, '.23'); });
+
+test('study time is never counted twice while it is being reported', () => {
+  let t = 1000; const seen = []; const timer = createTimer({ now: () => t });
+  timer.on('study', ({ ms }) => seen.push([ms, timer.elapsed() - timer.state.logged]));
+  timer.start(); t += 60000; timer.credit();
+  assert.deepEqual(seen, [[60000, 0]]);
+});

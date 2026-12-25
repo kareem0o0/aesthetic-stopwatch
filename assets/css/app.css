@@ -8,7 +8,7 @@
 }
 *{box-sizing:border-box;margin:0}
 html{height:100%;background:var(--night)}
-body{height:100%;min-height:100dvh;overflow:hidden;color:var(--milk);font:500 15px/1.45 Figtree,system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:grid;grid-template-rows:auto 1fr auto;isolation:isolate}
+body{height:100%;min-height:100dvh;overflow:hidden;color:var(--milk);font:500 15px/1.45 Figtree,system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr);isolation:isolate}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round;display:block}
@@ -191,6 +191,7 @@ body:focus-within.kbd .chrome{opacity:1;pointer-events:auto}
   .dock .bar:last-child{grid-column:1;grid-row:1}
   .now.right{text-align:left}
   .dock .today{grid-column:2;grid-row:1;padding:6px 10px}
+  main{padding:0 12px}.controls{gap:4px;max-width:100%}.controls .quiet{min-width:0;padding-inline:clamp(10px,4.5vw,22px)}.controls .go{min-width:0;padding-inline:clamp(28px,12vw,52px)}
   .modes button{padding:9px 14px}
   .panel,.panel.wide{top:auto;left:0;right:0;bottom:0;width:100%;max-height:82dvh;border-radius:24px 24px 0 0;animation-name:rise}
   .panelBody{padding-bottom:max(26px,env(safe-area-inset-bottom))}
@@ -200,6 +201,7 @@ body:focus-within.kbd .chrome{opacity:1;pointer-events:auto}
   #veil{background:linear-gradient(rgba(14,11,20,.4),rgba(14,11,20,.28) 45%,transparent 72%,rgba(14,11,20,.55))}
   .clock{--size:clamp(80px,27vw,200px)}.size-s .clock{--size:19vw}.size-l .clock{--size:32vw}.long .clock{font-size:calc(var(--size)*.7)}
 }
+@media (max-width:350px){.brand{font-size:16px}.modes button{padding:9px 10px;font-size:14px}}
 @keyframes rise{from{opacity:0;transform:translateY(40px)}}
 @media (max-height:560px){main{gap:7px}.task,.laps{display:none}.clock{--size:34vh}.controls{min-height:46px}.go{height:46px}.modes button{padding:6px 14px}.brand{font-size:16px}.dock{padding-bottom:8px}.dock .bar{padding:2px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important}}

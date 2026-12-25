@@ -49,7 +49,7 @@ function drawTimer() {
   $('goBtn').classList.toggle('running', s.running);
   $('sideBtn').hidden = s.mode === 'countdown';
   $('sideBtn').textContent = s.mode === 'pomodoro' ? 'Skip' : 'Lap';
-  $('sideBtn').disabled = s.mode === 'stopwatch' && !e;
+  $('sideBtn').disabled = s.mode === 'stopwatch' && !e && !s.running;
   $('resetBtn').disabled = !e && !s.running && s.phase === 'focus' && s.round === 1;
   $('note').innerHTML = s.mode === 'pomodoro' ? `${PHASE[s.phase]} <span class="dots" aria-label="Round ${s.round} of ${settings.pomo.rounds}">${Array.from({ length: settings.pomo.rounds }, (_, i) => `<b class="${i < s.round - (s.phase === 'focus' ? 1 : 0) ? 'on' : ''}"></b>`).join('')}</span>` : s.done ? 'Done. Take a breath.' : '';
   const fresh = !s.running && !e;
@@ -100,6 +100,7 @@ let failures = 0;
 const stage = createStage($('stage'), {
   quality,
   onfail(scene) { // a source is down or offline: try another, then fall back to one painted by code
+    if (scene.src === 'code') return; // no graphics here either: the plain dark page is calm enough
     failures++; const rest = usable().filter(s => s.id !== scene.id);
     show(failures > 2 || !rest.length ? { id: 'xaurora', src: 'code', shader: 'aurora', cat: 'light', name: 'Aurora, painted by code' } : pickFrom(rest), false);
   },
