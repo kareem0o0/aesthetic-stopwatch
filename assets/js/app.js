@@ -163,7 +163,7 @@ function drawMusic() {
   const on = playing(), s = source === 'spotify' ? spotify.state : null, t = s || track;
   $('playBtn').innerHTML = icon(on ? 'pause' : 'play'); $('playBtn').setAttribute('aria-label', on ? 'Pause music' : 'Play music');
   $('nowName').textContent = t ? t.name : 'Music'; $('nowBy').textContent = t ? (s ? s.by + ' · Spotify' : t.by) : 'Press play for something soft';
-  $('loveTrack').hidden = !!s || !track || track.id === 'drift'; $('loveTrack').setAttribute('aria-pressed', !!track && favTracks.has(track.id));
+  $('loveTrack').style.visibility = !!s || !track || track.id === 'drift' ? 'hidden' : ''; $('loveTrack').setAttribute('aria-pressed', !!track && favTracks.has(track.id));
   if ('mediaSession' in navigator && track && !s) { navigator.mediaSession.metadata = new MediaMetadata({ title: track.name, artist: track.by, album: 'Aesthetic Stopwatch' }); navigator.mediaSession.setActionHandler('nexttrack', nextTrack); }
   if (panel === 'sound') document.querySelectorAll('#panelBody [data-track]').forEach(li => li.classList.toggle('cur', li.dataset.track === track?.id));
 }

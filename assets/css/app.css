@@ -92,6 +92,7 @@ main{display:flex;flex-direction:column;align-items:center;justify-content:cente
 .now:hover{background:rgba(255,246,234,.1)}
 .now b,.now small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .now small,.today small{font-size:12.500px;color:var(--soft);font-weight:500}
+.dock .bar:first-child .now{width:196px}
 .now.right{text-align:right}
 .today{padding:8px 18px;border-radius:var(--r);line-height:1.200;text-shadow:0 1px 9px rgba(0,0,0,.6)}
 .today b{display:block;font:500 22px/1.100 Fraunces,serif}
@@ -186,6 +187,7 @@ body:focus-within.kbd .chrome{opacity:1;pointer-events:auto}
 @media (max-width:760px){
   .top{padding-left:18px;padding-right:12px}
   .dock{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:0 10px max(10px,env(safe-area-inset-bottom))}
+  .dock .bar:first-child .now{width:auto}
   .dock .bar{width:100%}.dock .bar .now{flex:1;max-width:none}
   .dock .bar:first-child{grid-column:1/-1;grid-row:2}
   .dock .bar:last-child{grid-column:1;grid-row:1}

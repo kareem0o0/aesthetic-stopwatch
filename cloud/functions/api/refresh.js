@@ -65,7 +65,7 @@ async function commons(what, env, seen) {
   for (const p of list.slice(0, 5)) {
     seen.add(p.title); looked++;
     const v = p.videoinfo[0], d = v.duration, thumb = v.thumburl.split('?')[0];
-    const frames = await Promise.all([0.08, 0.5, 0.92].map(f => get(thumb.replace(/\/(\d+px)-/, `/$1-seek%3D${Math.max(1, Math.round(d * f))}-`)).then(r => r.arrayBuffer()).catch(() => null)));
+    const frames = await Promise.all([0.08, 0.5, 0.92].map(f => get(thumb.replace(/\/(\d+px)-/, `/330px-seek%3D${Math.max(1, Math.round(d * f))}-`)).then(r => r.arrayBuffer()).catch(() => null)));
     if (frames.some(f => !f)) continue;
     const seenBy = await look(env, frames);
     if (!seenBy || !(seenBy.calm >= 8 && seenBy.beauty >= 7 && seenBy.same_view && !seenBy.people && !seenBy.text)) continue;
@@ -81,11 +81,12 @@ const label = s => (String(s || '').replace(/[^\p{L}\p{N} ,'-]/gu, '').trim().sl
 // A small vision model looks at three frames, the way a person would skim a contact sheet.
 async function look(env, frames) {
   const ask = 'These are the start, middle and end of one silent video. It may become a calm moving background for studying. Reply with JSON only: {"calm":0-10,"beauty":0-10,"people":true if a person or crowd is clearly visible,"text":true if there is any text, logo, title, border or diagram,"same_view":true if the camera shows the same view in all three (light may change),"name":"a plain 2 to 4 word name for the place or weather"}. Score calm low for machines, traffic, animals close up, shaking or disaster. Score beauty low for dull, blurry, empty or badly lit pictures.';
-  const r = await env.AI.run(EYES, { max_tokens: 900, temperature: 0, messages: [{ role: 'user', content: [{ type: 'text', text: ask }, ...frames.map(f => ({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + b64(f) } }))] }] });
+  const late = new Promise((_, no) => setTimeout(() => no(new Error('the picture check took too long')), 40000));
+  const r = await Promise.race([late, env.AI.run(EYES, { max_tokens: 900, temperature: 0, messages: [{ role: 'user', content: [{ type: 'text', text: ask }, ...frames.map(f => ({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + b64(f) } }))] }] })]);
   const t = r.choices?.[0]?.message?.content ?? r.response ?? '';
   try { return typeof t === 'object' ? t : JSON.parse(/\{[\s\S]*\}/.exec(t)[0]); } catch { return null; }
 }
-function b64(buf) { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); }
+function b64(buf) { const a = new Uint8Array(buf); if (a.toBase64) return a.toBase64(); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); }
 
 async function archive(what, env, seen) {
   const licence = 'licenseurl:(*creativecommons.org\\/licenses\\/by\\/4.0* OR *creativecommons.org\\/licenses\\/by\\/3.0* OR *publicdomain\\/zero*)';
