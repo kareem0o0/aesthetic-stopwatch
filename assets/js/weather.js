@@ -1,7 +1,7 @@
 // Snow, rain, petals, fireflies and dust over any background.
 // Move the pointer and they answer: snow blows aside and can be swept off the ledge,
 // rain parts as if you held an umbrella, petals swirl, fireflies come closer.
-import { load, save } from './store.js?v=e447b404';
+import { load, save } from './store.js?v=e77f6da7';
 export const WEATHER = [['snow', 'Snow'], ['rain', 'Rain'], ['petals', 'Petals'], ['leaves', 'Leaves'], ['fireflies', 'Fireflies'], ['dust', 'Dust light']];
 
 export function createWeather(canvas) {

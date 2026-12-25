@@ -1,11 +1,11 @@
-import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=e447b404';
-import { pick } from './pick.js?v=e447b404';
-import { createTimer, format } from './timer.js?v=e447b404';
-import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=e447b404';
-import { createStage } from './stage.js?v=e447b404';
-import { createWeather, WEATHER } from './weather.js?v=e447b404';
-import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=e447b404';
-import { createSpotify, createEmbed, embedUrl, redirectUri } from './spotify.js?v=e447b404';
+import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=e77f6da7';
+import { pick } from './pick.js?v=e77f6da7';
+import { createTimer, format } from './timer.js?v=e77f6da7';
+import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=e77f6da7';
+import { createStage } from './stage.js?v=e77f6da7';
+import { createWeather, WEATHER } from './weather.js?v=e77f6da7';
+import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=e77f6da7';
+import { createSpotify, createEmbed, embedUrl, redirectUri } from './spotify.js?v=e77f6da7';
 
 const $ = id => document.getElementById(id), body = document.body;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -67,7 +67,7 @@ function drawTimer() {
 function frame() { drawClock(); if (settings.decimals && timer.state.running && timer.state.mode === 'stopwatch' && !document.hidden) requestAnimationFrame(frame); }
 function beat() { timer.tick(); if (timer.state.running) { drawClock(); if (Date.now() - lastSave > 20000) { lastSave = Date.now(); timer.credit(); save('timer', timer.state); } } dayCheck(); }
 let lastSave = Date.now();
-try { new Worker('assets/js/tick.js?v=e447b404').onmessage = beat; } catch { setInterval(beat, 500); }
+try { new Worker('assets/js/tick.js?v=e77f6da7').onmessage = beat; } catch { setInterval(beat, 500); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { beat(); drawClock(); requestAnimationFrame(frame); awake(); } });
 addEventListener('pagehide', () => { if (timer.state.running) timer.credit(); save('timer', timer.state); });
 
@@ -483,7 +483,7 @@ sky(settings.weather);
 // Browsers only allow sound after a touch or a key, so saved rain starts with the first one.
 const saved = load('sounds', {}); if (Object.values(saved).some(Boolean)) addEventListener('pointerdown', () => Object.entries(load('sounds', {})).forEach(([k, v]) => v && setSound(k, v)), { once: true });
 (async () => {
-  try { spotify.use((await (await fetch('data/site.json?v=e447b404')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
+  try { spotify.use((await (await fetch('data/site.json?v=e77f6da7')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
   addEventListener('pageshow', e => { const b = e.persisted && spotify.unfinished(); if (b) { soundTab = 'spotify'; trouble = b.error; panel === 'sound' ? redraw() : open('sound'); } }); // the Back button from Spotify
   const back = await spotify.finish(); if (back?.error) { soundTab = 'spotify'; trouble = back.error; if (panel !== 'sound') open('sound'); else redraw(); } if (back?.ok) { trouble = ''; soundTab = 'spotify'; open('sound'); toast('Spotify is connected.'); }
   const last = load('scene', null); if (last?.item && last.day === dayKey() && settings.newScene !== 'favorites' && fits(last.item)) show(last.item);

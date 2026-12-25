@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const root = new URL('../', import.meta.url), js = readdirSync(new URL('assets/js/', root)).filter(f => f.endsWith('.js'));
 const bare = s => s.replace(/(\.(?:js|css|json|svg|png|webmanifest))\?v=[0-9a-f]+/g, '$1');
-const files = Object.fromEntries([...js.map(f => 'assets/js/' + f), 'assets/css/app.css', 'index.html', 'credits.html', 'sw.js', 'data/scenes.json', 'data/tracks.json', 'data/site.json'].map(f => [f, bare(readFileSync(new URL(f, root), 'utf8'))]));
+const files = Object.fromEntries([...js.map(f => 'assets/js/' + f), 'assets/css/app.css', 'index.html', 'credits.html', 'link.html', 'sw.js', 'data/scenes.json', 'data/tracks.json', 'data/site.json'].map(f => [f, bare(readFileSync(new URL(f, root), 'utf8'))]));
 const v = createHash('sha1').update(Object.values(files).join()).digest('hex').slice(0, 8);
 for (const [f, s] of Object.entries(files)) {
   if (f.endsWith('.json')) continue;

@@ -3,7 +3,7 @@
 // 2. Connect Spotify: Spotify's own sign-in page, then back here (needs Premium). The app's Client ID is public
 //    and sits in data/site.json. While that is empty, visitors can use the ID of an app of their own.
 // There is no client secret: sign-in uses PKCE, and the tokens stay in this browser.
-import { load, save, drop } from './store.js?v=e447b404';
+import { load, save, drop } from './store.js?v=e77f6da7';
 const AUTH = 'https://accounts.spotify.com', API = 'https://api.spotify.com/v1';
 const SCOPES = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private';
 export const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, '');
@@ -130,12 +130,8 @@ export function createSpotify({ onstate, onplay, onfail }) {
 // but it can't start a playlist from its middle. So the last song is offered by itself, and the playlist follows when it ends.
 export function createEmbed({ host, onstate, onplay }) {
   const toUri = link => { const m = /embed\/(\w+)\/(\w+)/.exec(embedUrl(link) || ''); return m ? `spotify:${m[1]}:${m[2]}` : ''; };
-  let ctl = null, list = toUri(load('spotify-link', '')), last = null, alone = false, waiting = null, making = null;
+  let ctl = null, list = toUri(load('spotify-link', '')), last = null, alone = false, making = null;
   const mem = memory('spotify-embed', () => last); last = mem.was;
-  const lib = () => waiting ||= new Promise((ok, no) => {
-    window.onSpotifyIframeApiReady = ok; const s = document.createElement('script'); s.src = 'https://open.spotify.com/embed/iframe-api/v1';
-    s.onerror = () => { waiting = null; no(new Error('Spotify\u2019s player could not load. An ad blocker may be stopping it.')); }; document.head.append(s);
-  });
   async function look(s) {
     try { const o = await (await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent('https://open.spotify.com/track/' + s.uri.split(':')[2]))).json(); s.name = o.title || s.name; s.image = o.thumbnail_url || ''; if (s === last) { mem.keep(); onstate?.(last); } } catch { /* the name is a nicety */ }
   }
@@ -148,12 +144,16 @@ export function createEmbed({ host, onstate, onplay }) {
     if (turned) { mem.keep(); if (!same) look(next); if (next.playing) onplay?.(); onstate?.(last); }
     if (over && list && list !== d.playingURI) { alone = false; ctl.loadEntity(list); ctl.play(); }
   }
+  // It sits in a small page of its own, link.html, because Spotify's script needs looser security rules than this page has.
   // The player only gets ready while it can be seen, so the page shows its place first.
   async function make(uri) {
-    const A = await lib(); host.innerHTML = '<div></div>';
-    await new Promise((ok, no) => { const t = setTimeout(() => no(new Error('Spotify\u2019s small player did not start. Reload the page and try again.')), 15000); A.createController(host.firstChild, { uri, width: '100%', height: '100%' }, c => { ctl = c; c.addListener('ready', () => { clearTimeout(t); ok(); }); c.addListener('playback_update', heard); }); });
+    const f = document.createElement('iframe'); f.title = 'Spotify player'; f.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture'; f.src = 'link.html'; host.replaceChildren(f);
+    await new Promise((ok, no) => {
+      const t = setTimeout(() => no(new Error('Spotify\u2019s small player did not start. Reload the page and try again.')), 15000);
+      f.onload = () => f.contentWindow.interfaceReady.then(A => A.createController(f.contentDocument.getElementById('player'), { uri, width: '100%', height: '100%' }, c => { ctl = c; c.addListener('ready', () => { clearTimeout(t); ok(); }); c.addListener('playback_update', heard); }), no);
+    });
   }
-  const show = (uri = list) => uri ? making ||= make(uri).catch(e => { making = null; host.innerHTML = `<iframe title="Spotify player" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" src="https://open.spotify.com/embed/${uri.split(':')[1]}/${uri.split(':')[2]}?theme=0"></iframe>`; throw e; }) : null;
+  const show = (uri = list) => uri ? making ||= make(uri).catch(e => { making = null; ctl = null; host.innerHTML = `<iframe title="Spotify player" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" src="https://open.spotify.com/embed/${uri.split(':')[1]}/${uri.split(':')[2]}?theme=0"></iframe>`; throw e; }) : null;
   const api = {
     get state() { return last; }, get list() { return list; }, show: () => show()?.catch(() => {}),
     load(link) { save('spotify-link', link); list = toUri(link); last = null; alone = false; drop('spotify-embed'); if (ctl) ctl.loadEntity(list); else making = null; },
