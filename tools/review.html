@@ -12,6 +12,7 @@ if(p.get('t'))Object.assign(base,{titles:p.get('t').split('|').map(x=>'File:'+x)
 else Object.assign(base,{generator:'search',gsrnamespace:6,gsrlimit:p.get('n')||24,gsroffset:p.get('o')||0,gsrsearch:'filetype:video '+(p.get('q')||'waves')});
 for(const[k,v]of Object.entries(base))api.searchParams.set(k,v);
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),jobs=[];
+if(!p.get('pick'))g.setAttribute('aria-hidden','true');
 const pick=p.get('pick')?.split(',').map(Number);
 try{
  const qs=(p.get('t')?[null]:(p.get('q')||'waves').split(';'));let n=0,names=[];
