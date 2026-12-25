@@ -1,11 +1,11 @@
-import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=95c1b527';
-import { pick } from './pick.js?v=95c1b527';
-import { createTimer, format } from './timer.js?v=95c1b527';
-import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=95c1b527';
-import { createStage } from './stage.js?v=95c1b527';
-import { createWeather, WEATHER } from './weather.js?v=95c1b527';
-import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=95c1b527';
-import { createSpotify, createEmbed, embedUrl, redirectUri } from './spotify.js?v=95c1b527';
+import { settings, set, load, save, favorites, hidden, dayKey } from './store.js?v=c9034e6e';
+import { pick } from './pick.js?v=c9034e6e';
+import { createTimer, format } from './timer.js?v=c9034e6e';
+import { library, loadLibrary, resolveCommons, smallSource, isSharp, credit } from './library.js?v=c9034e6e';
+import { createStage } from './stage.js?v=c9034e6e';
+import { createWeather, WEATHER } from './weather.js?v=c9034e6e';
+import { SOUNDS, audio, setSound, hush, chime, startDrift, stopDrift, driftLevel } from './ambient.js?v=c9034e6e';
+import { createSpotify, createEmbed, embedUrl, redirectUri } from './spotify.js?v=c9034e6e';
 
 const $ = id => document.getElementById(id), body = document.body;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -67,7 +67,7 @@ function drawTimer() {
 function frame() { drawClock(); if (settings.decimals && timer.state.running && timer.state.mode === 'stopwatch' && !document.hidden) requestAnimationFrame(frame); }
 function beat() { timer.tick(); if (timer.state.running) { drawClock(); if (Date.now() - lastSave > 20000) { lastSave = Date.now(); timer.credit(); save('timer', timer.state); } } dayCheck(); shuffleTick(); }
 let lastSave = Date.now();
-try { new Worker('assets/js/tick.js?v=95c1b527').onmessage = beat; } catch { setInterval(beat, 500); }
+try { new Worker('assets/js/tick.js?v=c9034e6e').onmessage = beat; } catch { setInterval(beat, 500); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { beat(); drawClock(); requestAnimationFrame(frame); awake(); } });
 addEventListener('pagehide', () => { if (timer.state.running) timer.credit(); save('timer', timer.state); });
 
@@ -200,7 +200,12 @@ function rest(d, ms = FADE.stop) {
 let track = null, queue = [], source = 'tracks', misses = 0;
 const DRIFT = { id: 'drift', name: 'Endless drift', by: 'Made up as it plays, works offline', mood: 'ambient', url: 'drift' };
 const tracksIn = mood => mood === 'fav' ? favTracks.all() : library.tracks.filter(t => (mood === 'all' || t.mood === mood) && !hideTracks.has(t.id));
-function refill() { queue = tracksIn(settings.musicMood).slice(); for (let i = queue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [queue[i], queue[j]] = [queue[j], queue[i]]; } queue = [...queue.filter(t => library.fresh.has(t.id)), ...queue.filter(t => !library.fresh.has(t.id))].filter(t => t.id !== track?.id); }
+// New ones first, as the Tracks list shows them. Without shuffle the songs follow that list from the one that plays.
+const listed = () => { const l = tracksIn(settings.musicMood), isNew = t => library.fresh.has(t.id); return [...l.filter(isNew), ...l.filter(t => !isNew(t))]; };
+function refill() {
+  if (!settings.songShuffle) { const l = listed(), i = l.findIndex(t => t.id === track?.id); queue = [...l.slice(i + 1), ...l.slice(0, Math.max(0, i))]; return; }
+  queue = tracksIn(settings.musicMood).slice(); for (let i = queue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [queue[i], queue[j]] = [queue[j], queue[i]]; } queue = [...queue.filter(t => library.fresh.has(t.id)), ...queue.filter(t => !library.fresh.has(t.id))].filter(t => t.id !== track?.id);
+}
 let driftOn = false, wants = false, armed = null;
 // The song and its place are kept every second or so, so a refresh carries on from there.
 let kept = 0;
@@ -273,7 +278,8 @@ function drawMusic() {
   $('playBtn').innerHTML = icon(on ? 'pause' : 'play'); $('playBtn').setAttribute('aria-label', on ? 'Pause music' : 'Play music');
   $('nowName').textContent = t ? t.name : 'Music'; $('nowBy').textContent = t ? (s ? (s.old ? 'Last played on Spotify' : s.by + ' · Spotify') : armed ? 'Click anywhere to carry on' : t.by) : 'Press play for something soft';
   $('loveTrack').style.visibility = !!s || !track || track.id === 'drift' ? 'hidden' : ''; $('loveTrack').setAttribute('aria-pressed', !!track && favTracks.has(track.id));
-  $('loopBtn').setAttribute('aria-pressed', s ? !!s.loop : settings.loop);
+  $('loopBtn').setAttribute('aria-pressed', s ? !!s.loop : settings.loop); $('mixBtn').setAttribute('aria-pressed', s ? !!s.shuffle : settings.songShuffle);
+  if ($('songShuffle')) $('songShuffle').checked = settings.songShuffle; if ($('spotShuffle')) $('spotShuffle').checked = spotify.shuffled;
   if ('mediaSession' in navigator && track && !s) { navigator.mediaSession.metadata = new MediaMetadata({ title: track.name, artist: track.by, album: 'Aesthetic Stopwatch' }); navigator.mediaSession.playbackState = on ? 'playing' : 'paused'; }
   if (panel === 'sound') document.querySelectorAll('#panelBody [data-track]').forEach(li => li.classList.toggle('cur', li.dataset.track === track?.id));
 }
@@ -281,10 +287,18 @@ $('playBtn').onclick = () => { held = false; if (source === 'spotify') return ag
 if ('mediaSession' in navigator) for (const [k, f] of Object.entries({ nexttrack: () => nextTrack(), play: () => { if (!playing()) $('playBtn').click(); }, pause: () => { if (playing()) $('playBtn').click(); } })) try { navigator.mediaSession.setActionHandler(k, f); } catch { /* not offered here */ }
 $('nextBtn').onclick = () => nextTrack();
 $('loopBtn').onclick = async () => {
-  const on = $('loopBtn').getAttribute('aria-pressed') !== 'true'; set({ loop: on }); player.loop = on && !canFade;
+  const on = $('loopBtn').getAttribute('aria-pressed') !== 'true';
   if (source === 'spotify') try { await remote.loop(on); } catch (x) { return toast(x.message); }
+  set({ loop: on }); player.loop = on && !canFade;
   drawMusic(); toast(on ? 'Repeating this track' : 'Repeat is off');
 };
+// Shuffle for the site's own songs, or Spotify's own shuffle. Each keeps its own choice. A repeating track still repeats; Next moves on in the shuffled order.
+async function mix(on, spot) {
+  if (spot) try { await (spot === true ? spotify : spot).shuffle(on); } catch (x) { drawMusic(); return toast(x.message); } else { set({ songShuffle: on }); queue = []; }
+  drawMusic(); const loops = $('loopBtn').getAttribute('aria-pressed') === 'true';
+  toast(on ? loops ? 'Shuffle is on. This track repeats until you press next.' : 'Shuffle is on' : 'Songs play in their own order');
+}
+$('mixBtn').onclick = () => mix($('mixBtn').getAttribute('aria-pressed') !== 'true', source === 'spotify' && remote);
 $('loveTrack').onclick = () => { const on = favTracks.toggle(track); $('loveTrack').setAttribute('aria-pressed', on); toast(on ? 'Saved to your favorite tracks' : 'Removed from favorites'); if (panel === 'sound') redraw(); };
 
 /* Spotify's rules do not allow its music to be mixed with other sound, so the rest goes quiet while it plays. */
@@ -302,7 +316,7 @@ const far = p => Promise.resolve(p).catch(x => oops(x.message));
 // Play or pause; after a refresh it brings the last Spotify song back.
 async function again() {
   const old = remote.state?.old; if (old) { silence(); hush(true); toast('Starting Spotify…'); if (remote === embed) { soundTab = 'spotify'; panel === 'sound' ? redraw() : open('sound'); } }
-  try { await remote.toggle(); if (old && settings.loop && remote === spotify) await spotify.loop(true); } catch (x) { hush(false); soundTab = 'spotify'; if (panel !== 'sound') open('sound'); oops(x.message); }
+  try { await remote.toggle(); } catch (x) { hush(false); soundTab = 'spotify'; if (panel !== 'sound') open('sound'); oops(x.message); }
 }
 function bringSpotify() {
   const was = load('source', ''), who = was === 'link' ? embed : was === 'account' ? spotify : null; if (!who?.state) return;
@@ -363,7 +377,7 @@ const TABS = [['music', 'Music', 'note'], ['nature', 'Nature sounds', 'drop'], [
     }
     if (soundTab === 'spotify') { drawSpotify(page); return; }
     const list = tracksIn(settings.musicMood), isNew = t => library.fresh.has(t.id);
-    page(box('Mood', `${chips('mood', [['all', 'All'], ['fav', 'Favorites'], ['beats', 'Soft beats'], ['piano', 'Quiet piano'], ['ambient', 'Ambient']], settings.musicMood)}<div class="row"><span class="lab">Volume</span>${slider('mVol', settings.musicVolume, 'Music volume')}</div>`) + box('Tracks', `<ul class="list">${[...list.filter(isNew), ...list.filter(t => !isNew(t)), ...(settings.musicMood === 'fav' ? [] : [DRIFT])].map(t => `<li data-track="${esc(t.id)}" class="${t.id === track?.id ? 'cur' : ''}"><button class="name" data-play="${esc(t.id)}"><b>${esc(t.name)}${isNew(t) ? ' · new' : ''}</b><small>${esc(t.by)}</small></button>${t.id === 'drift' ? '' : `<button class="ico heart" data-lovet="${esc(t.id)}" aria-pressed="${favTracks.has(t.id)}" aria-label="Favorite: ${esc(t.name)}">${icon('heart')}</button><button class="ico" data-hidet="${esc(t.id)}" aria-label="Never play ${esc(t.name)}" title="Never play this">${icon('close')}</button>`}</li>`).join('')}</ul>${list.length ? '' : `<p class="empty">${settings.musicMood === 'fav' ? 'Press the heart on a track and it waits for you here.' : 'No tracks here right now.'}</p>`}`, ` <span>${list.length}</span>`) + `<p class="fine">${track?.page && source === 'tracks' ? `Playing <a href="${safe(track.page)}" target="_blank" rel="noopener">${esc(track.name)}</a> by ${esc(track.by)}, ${esc(track.licence)}. ` : ''}<a href="credits.html">All credits and licences</a></p>`);
+    page(box('Mood', `${chips('mood', [['all', 'All'], ['fav', 'Favorites'], ['beats', 'Soft beats'], ['piano', 'Quiet piano'], ['ambient', 'Ambient']], settings.musicMood)}<div class="row"><span class="lab">Volume</span>${slider('mVol', settings.musicVolume, 'Music volume')}</div>`) + box('Tracks', `<div class="row"><label for="songShuffle">Shuffle<small>Off plays them in the order below</small></label><input type="checkbox" class="switch" role="switch" id="songShuffle"${settings.songShuffle ? ' checked' : ''}></div><ul class="list">${[...listed(), ...(settings.musicMood === 'fav' ? [] : [DRIFT])].map(t => `<li data-track="${esc(t.id)}" class="${t.id === track?.id ? 'cur' : ''}"><button class="name" data-play="${esc(t.id)}"><b>${esc(t.name)}${isNew(t) ? ' · new' : ''}</b><small>${esc(t.by)}</small></button>${t.id === 'drift' ? '' : `<button class="ico heart" data-lovet="${esc(t.id)}" aria-pressed="${favTracks.has(t.id)}" aria-label="Favorite: ${esc(t.name)}">${icon('heart')}</button><button class="ico" data-hidet="${esc(t.id)}" aria-label="Never play ${esc(t.name)}" title="Never play this">${icon('close')}</button>`}</li>`).join('')}</ul>${list.length ? '' : `<p class="empty">${settings.musicMood === 'fav' ? 'Press the heart on a track and it waits for you here.' : 'No tracks here right now.'}</p>`}`, ` <span>${list.length}</span>`) + `<p class="fine">${track?.page && source === 'tracks' ? `Playing <a href="${safe(track.page)}" target="_blank" rel="noopener">${esc(track.name)}</a> by ${esc(track.by)}, ${esc(track.licence)}. ` : ''}<a href="credits.html">All credits and licences</a></p>`);
   },
   settings(el) {
     const s = settings, p = s.pomo, sel = pick, sw = (id, v) => `<input type="checkbox" class="switch" role="switch" id="${id}"${v ? ' checked' : ''}>`;
@@ -411,7 +425,7 @@ async function drawSpotify(page) {
     done(box('Your own Spotify', `<p>Your playlists appear here and play from this page. It needs Spotify Premium and a two-minute setup, once.</p><ol class="steps"><li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify’s developer dashboard</a>, sign in and press <b>Create app</b>. Any name and description will do.</li><li>As the Redirect URI, paste this with its last slash, then press Add: <code>${esc(redirectUri())}</code></li><li>Tick <b>Web API</b> and <b>Web Playback SDK</b>, then save.</li><li>Copy the <b>Client ID</b> and paste it here. Leave the Client secret alone, it is not needed.</li></ol><form id="spotForm" class="ask"><input class="field" id="spotIn" placeholder="Client ID" aria-label="Spotify Client ID" autocomplete="off" spellcheck="false" value="${esc(spotify.ownId)}"><button class="btn spotbtn">${icon('spot')}Connect Spotify</button></form>${quiet}`));
     return;
   }
-  page('<div id="spotNow"></div>' + box('Your playlists', '<div class="spot" id="spotGrid"><p>Loading…</p></div>') + '<button class="btn plain" id="spotOff">Disconnect Spotify</button>'); drawSpotNow();
+  page('<div id="spotNow"></div>' + box('Your playlists', `<div class="row"><label for="spotShuffle">Shuffle<small>Spotify’s own shuffle, for the playlist you play</small></label><input type="checkbox" class="switch" role="switch" id="spotShuffle"${spotify.shuffled ? ' checked' : ''}></div>` + '<div class="spot" id="spotGrid"><p>Loading…</p></div>') + '<button class="btn plain" id="spotOff">Disconnect Spotify</button>'); drawSpotNow();
   try { const list = await spotify.playlists(); const g = $('spotGrid'); if (g) g.innerHTML = list.map(p => `<button data-spot="${esc(p.uri)}">${p.image ? `<img src="${safe(p.image)}" alt="" loading="lazy">` : '<span class="x"></span>'}${esc(p.name)}</button>`).join('') || '<p>No playlists in your library yet.</p>'; } catch (e) { if (!spotify.connected) return oops(e.message); const g = $('spotGrid'); if (g) g.innerHTML = `<p>${esc(e.message)}</p>`; }
 }
 
@@ -432,9 +446,9 @@ $('panelBody').addEventListener('click', async e => {
   if (b.id === 'clearSky') { sky({}); redraw(); }
   if (d.stab) { soundTab = d.stab; redraw(); }
   if (d.mood) { set({ musicMood: d.mood }); queue = []; redraw(); }
-  if (d.play) { const t = d.play === 'drift' ? DRIFT : [...library.tracks, ...favTracks.all()].find(x => x.id === d.play); t.id === track?.id && playing() ? pauseMusic() : play(t); redraw(); }
+  if (d.play) { const t = d.play === 'drift' ? DRIFT : [...library.tracks, ...favTracks.all()].find(x => x.id === d.play); if (t.id === track?.id && playing()) pauseMusic(); else { play(t); queue = settings.songShuffle ? queue.filter(x => x.id !== t.id) : []; } redraw(); }
   if (d.lovet) { const t = [...library.tracks, ...favTracks.all()].find(x => x.id === d.lovet); b.setAttribute('aria-pressed', favTracks.toggle(t)); drawMusic(); if (settings.musicMood === 'fav') redraw(); }
-  if (d.hidet) { hideTracks.add(d.hidet); queue = queue.filter(t => t.id !== d.hidet); if (track?.id === d.hidet && playing()) nextTrack(); redraw(); }
+  if (d.hidet) { if (!queue.length) refill(); hideTracks.add(d.hidet); queue = queue.filter(t => t.id !== d.hidet); if (track?.id === d.hidet && playing()) nextTrack(); redraw(); }
   if (b.id === 'quietAll') { SOUNDS.forEach(([k]) => setSound(k, 0)); save('sounds', {}); redraw(); }
   if (d.kind) { const k = settings.shuffleKinds; set({ shuffleKinds: k.includes(d.kind) ? k.filter(x => x !== d.kind) : [...k, d.kind] }); redraw(); $('panelBody').querySelector(`[data-kind="${d.kind}"]`)?.focus(); }
   if (b.id === 'unhide') { hideScenes.clear(); hideTracks.clear(); redraw(); toast('Everything is back.'); }
@@ -470,6 +484,7 @@ $('panelBody').addEventListener('change', async e => {
   const t = e.target, id = t.id, v = t.type === 'checkbox' ? t.checked : t.value;
   if (['clockFace', 'clockSize', 'clockPlace', 'decimals', 'chime', 'autoFocus', 'awake', 'pauseMusic', 'newScene'].includes(id)) { set({ [id]: v }); look(); drawTimer(); awake(); requestAnimationFrame(frame); }
   if (['shuffle', 'shuffleEvery', 'shuffleFrom', 'shuffleWait'].includes(id)) { set({ [id]: id === 'shuffleEvery' ? +v : v }); if (id === 'shuffle' && v) since = Date.now(); if (id !== 'shuffleWait') { redraw(); $(id)?.focus(); } }
+  if (id === 'songShuffle') mix(v); if (id === 'spotShuffle') mix(v, true);
   if (id === 'chime') chime(v, settings.chimeVolume);
   if (id === 'chimeVolume') { set({ chimeVolume: +v }); chime(settings.chime, +v); }
   const P = { pFocus: 'focus', pShort: 'short', pLong: 'long', pRounds: 'rounds', pAuto: 'auto' }[id];
@@ -516,7 +531,7 @@ sky(settings.weather);
 // Browsers only allow sound after a touch or a key, so saved rain starts with the first one.
 const saved = load('sounds', {}); if (Object.values(saved).some(Boolean)) addEventListener('pointerdown', () => Object.entries(load('sounds', {})).forEach(([k, v]) => v && setSound(k, v)), { once: true });
 (async () => {
-  try { spotify.use((await (await fetch('data/site.json?v=95c1b527')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
+  try { spotify.use((await (await fetch('data/site.json?v=c9034e6e')).json()).spotifyClientId); } catch { /* offline: the rest works without it */ }
   addEventListener('pageshow', e => { const b = e.persisted && spotify.unfinished(); if (b) { soundTab = 'spotify'; trouble = b.error; panel === 'sound' ? redraw() : open('sound'); } }); // the Back button from Spotify
   const back = await spotify.finish(); if (back?.error) { soundTab = 'spotify'; trouble = back.error; if (panel !== 'sound') open('sound'); else redraw(); } if (back?.ok) { trouble = ''; soundTab = 'spotify'; open('sound'); toast('Spotify is connected.'); }
   const last = load('scene', null); if (last?.item && last.day === dayKey() && settings.newScene !== 'favorites' && fits(last.item)) { show(last.item); if (last.at) { since = last.at; save('scene', last); } } // a refresh doesn't start the turn over

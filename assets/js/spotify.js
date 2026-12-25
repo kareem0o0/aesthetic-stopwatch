@@ -3,7 +3,7 @@
 // 2. Connect Spotify: Spotify's own sign-in page, then back here (needs Premium). The app's Client ID is public
 //    and sits in data/site.json. While that is empty, visitors can use the ID of an app of their own.
 // There is no client secret: sign-in uses PKCE, and the tokens stay in this browser.
-import { load, save, drop } from './store.js?v=95c1b527';
+import { load, save, drop } from './store.js?v=c9034e6e';
 const AUTH = 'https://accounts.spotify.com', API = 'https://api.spotify.com/v1';
 const SCOPES = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private';
 export const redirectUri = () => location.origin + location.pathname.replace(/index\.html$/, '');
@@ -29,6 +29,7 @@ export function createSpotify({ onstate, onplay, onfail }) {
   let token = load('spotify-token', null), player = null, device = null, last = null;
   const mem = memory('spotify-last', () => last); last = mem.was;
   let site = '';
+  let mixed = load('spotify-shuffle', null); const sizes = new Map(), note = on => { if (on !== mixed) save('spotify-shuffle', mixed = on); }; // null: never chosen here, so Spotify's own setting stays
   const id = () => site || load('spotify-client', '');
   const setToken = t => { token = t && { access: t.access_token, refresh: t.refresh_token || token?.refresh, until: Date.now() + (t.expires_in - 60) * 1000 }; token ? save('spotify-token', token) : drop('spotify-token'); };
   async function exchange(body) {
@@ -75,7 +76,7 @@ export function createSpotify({ onstate, onplay, onfail }) {
       p.addListener('playback_error', () => onfail?.('Spotify could not play this song. Try another one.'));
       p.addListener('autoplay_failed', () => onfail?.('Your browser held the sound back. Press play once more.'));
       p.addListener('player_state_changed', s => { const c = s?.track_window?.current_track; if (!c) { if (last) { last = { ...last, at: mem.now(last), playing: false, old: true }; onstate?.(last); } return; } // moved to another device, say: the song stays here, one press away
-        last = { playing: !s.paused, at: s.position, when: Date.now(), uri: c.linked_from?.uri || c.uri, context: s.context?.uri || '', shuffle: !!s.shuffle, name: c.name, by: c.artists.map(a => a.name).join(', '), image: c.album.images?.[0]?.url, url: 'https://open.spotify.com/track/' + (c.linked_from?.id || c.id), loop: s.repeat_mode === 2 }; mem.keep(); if (last?.playing) onplay?.(); onstate?.(last); });
+        last = { playing: !s.paused, at: s.position, when: Date.now(), uri: c.linked_from?.uri || c.uri, context: s.context?.uri || '', shuffle: !!s.shuffle, name: c.name, by: c.artists.map(a => a.name).join(', '), image: c.album.images?.[0]?.url, url: 'https://open.spotify.com/track/' + (c.linked_from?.id || c.id), loop: s.repeat_mode === 2 }; note(last.shuffle); mem.keep(); if (last?.playing) onplay?.(); onstate?.(last); });
       p.connect();
     });
   }
@@ -84,6 +85,7 @@ export function createSpotify({ onstate, onplay, onfail }) {
     player?.activateElement?.(); const d = await api.ready(); player.activateElement?.(); const go = () => call('/me/player/play?device_id=' + d, 'PUT', body);
     try { await go(); } catch (e) { if (e.status !== 404) throw e; await pause(1200); await go(); }
   }
+  const order = on => call(`/me/player/shuffle?state=${!!on}&device_id=${device}`, 'PUT'), again = on => call(`/me/player/repeat?state=${on ? 'track' : 'off'}&device_id=${device}`, 'PUT');
   const api = {
     get connected() { return !!token; }, get hasApp() { return !!site; }, get ownId() { return site ? '' : id(); }, use(clientId) { if (/^[0-9a-f]{32}$/i.test(clientId || '')) site = clientId; }, get state() { return last; },
     async connect(clientId = id()) {
@@ -108,19 +110,26 @@ export function createSpotify({ onstate, onplay, onfail }) {
       if (!load('spotify-pkce', null)) return null; drop('spotify-pkce');
       return { error: `The Spotify sign-in was not finished. If Spotify showed an error, check two things in your Spotify app. The Redirect URI must be exactly ${redirectUri()} with the slash at the end. The ID you pasted here must be the Client ID, not the Client secret.` };
     },
-    disconnect() { player?.disconnect(); player = device = last = null; setToken(null); drop('spotify-client'); drop('spotify-last'); drop('spotify-pkce'); onstate?.(null); },
-    playlists: async () => ((await call('/me/playlists?limit=50'))?.items || []).filter(Boolean).map(p => ({ uri: p.uri, name: p.name, image: p.images?.at(-1)?.url, url: p.external_urls?.spotify })),
+    disconnect() { player?.disconnect(); player = device = last = null; setToken(null); drop('spotify-client'); drop('spotify-last'); drop('spotify-shuffle'); mixed = null; drop('spotify-pkce'); onstate?.(null); },
+    playlists: async () => ((await call('/me/playlists?limit=50'))?.items || []).filter(Boolean).map(p => (sizes.set(p.uri, p.tracks?.total ?? p.items?.total ?? 0), { uri: p.uri, name: p.name, image: p.images?.at(-1)?.url, url: p.external_urls?.spotify })),
     ready: () => device ? Promise.resolve(device) : starting ||= boot().finally(() => { starting = null; }),
-    play: uri => start(uri ? { context_uri: uri } : undefined),
+    // Shuffled, a playlist also begins at a random song. Spotify can refuse a place it doesn't have, then it begins at the top.
+    async play(uri) {
+      const on = mixed, n = sizes.get(uri) || 0, any = on && n > 1 ? { offset: { position: Math.floor(Math.random() * n) } } : null;
+      try { await start({ context_uri: uri, ...any }); } catch (e) { if (!any || !e.status || e.status >= 500 || e.status === 401 || e.status === 429) throw e; await start({ context_uri: uri }); }
+      if (on !== null) await order(on).catch(() => {});
+    },
+    get shuffled() { return !!(last ? last.shuffle : mixed); },
+    async shuffle(on) { if (last && !last.old) await order(on); if (last) last.shuffle = on; note(on); if (last) save('spotify-last', last); },
     // From where it stopped, inside the playlist or album it came from, so the next songs follow. If that list is gone, just the song.
     async resume() {
       const s = last, at = Math.max(0, Math.round(s.at || 0));
       const alone = () => start({ uris: [s.uri], position_ms: at });
       if (!s.context) return alone();
       try { await start({ context_uri: s.context, offset: { uri: s.uri }, position_ms: at }); } catch (e) { if (!e.status || e.status >= 500) throw e; return alone(); }
-      if (s.shuffle) await call('/me/player/shuffle?state=true&device_id=' + device, 'PUT').catch(() => {});
+      await order(!!s.shuffle).catch(() => {}); if (s.loop || s.unloop) await again(!!s.loop).catch(() => {});
     },
-    async loop(on) { if (last?.old) return; await call(`/me/player/repeat?state=${on ? 'track' : 'off'}&device_id=${device}`, 'PUT'); if (last) last.loop = on; },
+    async loop(on) { if (last && !last.old) await again(on); if (last) { last.loop = on; if (last.old) last.unloop = !on; save('spotify-last', last); } },
     toggle: () => last?.old ? api.resume() : player?.togglePlay(), next: async () => { if (last?.old) { await api.resume(); await pause(400); } return player?.nextTrack(); }, prev: () => last?.old ? api.resume() : player?.previousTrack(), pause: () => player?.pause(),
     volume(v) { save('spotify-volume', v); player?.setVolume(v); },
   };
@@ -161,6 +170,7 @@ export function createEmbed({ host, onstate, onplay }) {
     async resume() { const s = last; await show(s.uri); alone = s.uri !== list; ctl.loadEntity(s.uri, false, Math.floor((s.at || 0) / 1000)); ctl.play(); },
     toggle: () => last?.old ? api.resume() : ctl?.togglePlay(), pause: () => ctl?.pause(),
     next: async () => { throw new Error('Use Next inside Spotify\u2019s small player for this one.'); }, loop: async () => { throw new Error('Spotify\u2019s small player has no repeat.'); },
+    shuffle: async () => { throw new Error('Spotify\u2019s small player can\u2019t be shuffled from here. Connect Spotify in the Sound panel to shuffle your playlists.'); },
   };
   return api;
 }

@@ -13,7 +13,7 @@ const defaults = {
   chime: 'bell', chimeVolume: 60, notify: false, awake: true, autoFocus: false,
   newScene: 'daily', shuffle: false, shuffleEvery: 15, shuffleFrom: 'all', shuffleKinds: [], shuffleWait: true, weather: {}, weatherMix: { snow: 50 },
   pomo: { focus: 25, short: 5, long: 15, rounds: 4, auto: true }, countdown: 45,
-  musicMood: 'all', musicVolume: 55, loop: false, pauseMusic: false,
+  musicMood: 'all', musicVolume: 55, loop: false, songShuffle: true, pauseMusic: false,
 };
 export const settings = { ...defaults, ...load('settings', {}) };
 settings.pomo = { ...defaults.pomo, ...settings.pomo };
