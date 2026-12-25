@@ -1,4 +1,4 @@
-import { library, loadLibrary, resolveCommons, credit } from './library.js?v=3603b480';
+import { library, loadLibrary, resolveCommons, credit } from './library.js?v=b9119457';
 const el = (t, x, h) => { const e = document.createElement(t); if (x) e.textContent = x; if (h && /^https:\/\//.test(h)) { e.href = h; e.target = '_blank'; e.rel = 'noopener'; } return e; };
 const line = (name, page, by, lic, licUrl, site) => { const li = document.createElement('li'); const b = el('b'); b.append(page ? el('a', name, page) : name); li.append(b, ` by ${by}`); if (lic) li.append(', ', licUrl ? el('a', lic, licUrl) : lic); if (site) li.append(`, ${site}`); return li; };
 const ccUrl = l => /^CC BY-SA (\d\.\d)/.test(l) ? `https://creativecommons.org/licenses/by-sa/${RegExp.$1}/` : /^CC BY (\d\.\d)/.test(l) ? `https://creativecommons.org/licenses/by/${RegExp.$1}/` : l === 'CC0' ? 'https://creativecommons.org/publicdomain/zero/1.0/' : '';
