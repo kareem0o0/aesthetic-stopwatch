@@ -102,6 +102,10 @@ async function archive(what, env, seen) {
   let docs = (await (await get(url(page))).json()).response?.docs || [];
   if (!docs.length) docs = (await (await get(url(1))).json()).response?.docs || [];
   const items = []; let looked = 0;
+  // The same song often sits in several albums: skip the ones the site already plays.
+  const bare = t => String(t).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const kept = (await env.KV.get('catalog', 'json'))?.tracks || [], own = (await (await get(SITE + 'data/tracks.json')).json()).tracks;
+  const have = [...own, ...kept].map(t => bare(t.name)).filter(t => t.length > 5);
   for (const d of mix(docs)) {
     if (items.length >= 2 || looked >= 6) break;
     if (seen.has('ia:' + d.identifier + ':all')) continue;
@@ -109,7 +113,7 @@ async function archive(what, env, seen) {
     const m = await (await get('https://archive.org/metadata/' + d.identifier)).json();
     const lic = m.metadata?.licenseurl || '', words = [m.metadata?.title, m.metadata?.subject].flat().join(' ');
     if (!/licenses\/by\/[34]|publicdomain\/zero/.test(lic) || NOT_CALM.test(words)) { seen.add('ia:' + d.identifier + ':all'); continue; }
-    const songs = (m.files || []).filter(f => /mp3/i.test(f.format) && +f.length >= 90 && +f.length <= 2400 && !NOT_CALM.test(f.name) && !seen.has('ia:' + d.identifier + '/' + f.name));
+    const songs = (m.files || []).filter(f => /mp3/i.test(f.format) && +f.length >= 90 && +f.length <= 2400 && !NOT_CALM.test(f.name) && !have.some(n => bare((f.title || '') + f.name).includes(n)) && !seen.has('ia:' + d.identifier + '/' + f.name));
     if (!songs.length) { seen.add('ia:' + d.identifier + ':all'); continue; }
     const f = pick(songs); seen.add('ia:' + d.identifier + '/' + f.name);
     const by = plain([m.metadata.creator].flat()[0]) || 'Unknown artist';
